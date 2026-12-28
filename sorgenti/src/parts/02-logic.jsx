@@ -128,6 +128,81 @@ export function shiftItem(it, delta) {
   return { ...it, date: addDays(it.date, delta), endDate: it.endDate ? addDays(it.endDate, delta) : null, repeat };
 }
 
+/* ============ Serie ripetute: togliere un'occorrenza o chiudere la serie ============ */
+export const isRepeating = (it) => !!(it.repeat && it.repeat.f && it.repeat.f !== 'none');
+/* vero se d è davvero un giorno della serie */
+export const isOccurrence = (it, d) => !!d && occurrences(it, d, d).includes(d);
+/* solo questo: la serie salta quel giorno (nel file .ics diventa EXDATE); null se non resta niente */
+export function skipOcc(it, d) {
+  const r = it.repeat || NO_REPEAT;
+  const dd = { ...(it.doneDates || {}) };
+  delete dd[d];
+  const next = { ...it, doneDates: dd, repeat: { ...r, skip: [...new Set([...(r.skip || []), d])].sort() } };
+  return r.until && !occurrences(next, next.date, r.until).length ? null : next;
+}
+/* questo e i successivi: la serie finisce all'occorrenza precedente; null se d è la prima */
+export function cutSeries(it, d) {
+  const r = it.repeat || NO_REPEAT, prev = addDays(d, -1);
+  if (prev < it.date) return null;
+  const before = occurrences({ ...it, endDate: null, repeat: { ...r, until: prev } }, it.date, prev);
+  return before.length ? { ...it, repeat: { ...r, until: before[before.length - 1] } } : null;
+}
+/* copia di un elemento o di un'occorrenza: elemento singolo, senza ripetizione e senza nota di folio;
+   at = { date, start } la sposta a un altro giorno e, se ha un orario, a un'altra ora */
+export function copyOcc(it, d, at) {
+  const { folio, icsUid, ...rest } = it;
+  const date = (at && at.date) || d || it.date;
+  const n = { ...rest, id: uid(), date, endDate: it.endDate ? addDays(date, spanDays(it)) : null, repeat: { ...NO_REPEAT }, doneDates: {}, created: Date.now() };
+  if (at && at.start != null && it.start != null) {
+    const dur = it.type === 'evento' && !isTimedMulti(it) ? Math.max(15, (it.end ?? it.start + 60) - it.start) : 0;
+    n.start = Math.max(0, Math.min(at.start, 1440 - Math.max(dur, 15)));
+    if (it.type === 'evento') n.end = isTimedMulti(it) ? it.end : n.start + dur;
+  }
+  return n;
+}
+
+/* ============ Ultima vista, salvata sul dispositivo ============ */
+const VIEW_KEY = 'hora.view';
+export const WIDE_W = 760, DESK_W = 1180;
+/* vista di partenza: l'ultima usata; al primo accesso Settimana sugli schermi larghi, altrimenti Giorno */
+export function initialView(saved, vw) {
+  if (saved && ['grid', 'month', 'gantt'].includes(saved.view)) return { view: saved.view, days: [1, 3, 5, 7].includes(saved.days) ? saved.days : 1 };
+  return { view: 'grid', days: vw >= DESK_W ? 7 : 1 };
+}
+export function loadView() { try { return JSON.parse(localStorage.getItem(VIEW_KEY)); } catch (e) { return null; } }
+export function saveView(view, days) { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ view, days })); } catch (e) { /* niente */ } }
+/* giorno di partenza di una vista: 5 giorni da lunedì (nel fine settimana, la settimana che arriva) */
+export const anchorFor = (days, d, weekStart) => (days === 5 ? (wd(d) > 4 ? addDays(startOfWeek(d), 7) : startOfWeek(d)) : days === 7 && weekStart ? startOfWeek(d) : d);
+
+/* ============ Inserimento con l'IA: il testo va a un servizio che risponde con un blocco #hora ============ */
+export const AI_URL = 'https://zenit.nautargo.workers.dev/interpreta';
+const AI_KEY = 'hora.ai';
+/* codice di accesso al servizio: resta su questo dispositivo, fuori dai dati sincronizzati e dai backup */
+export const aiCode = () => { try { return localStorage.getItem(AI_KEY) || ''; } catch (e) { return ''; } };
+export const setAiCode = (v) => { try { if (v) localStorage.setItem(AI_KEY, v); else localStorage.removeItem(AI_KEY); } catch (e) { /* niente */ } };
+export function aiPayload(text, cats, lang = 'it', today = todayStr()) {
+  const tree = cats.filter((c) => !c.parent).sort(byOrder).flatMap((c) => [c, ...cats.filter((x) => x.parent === c.id).sort(byOrder)]);
+  return { text, today, weekday: (WD_LONG[lang] || WD_LONG.it)[wd(today)], categories: tree.map((c) => (c.parent ? `${catOf(cats, c.parent).name} › ${c.name}` : c.name)), lang: STR[lang] ? lang : 'it' };
+}
+/* risposta { block } oppure { error }; l'errore porta un codice: net (rete), empty (niente), bad (rifiuto del servizio) */
+export async function aiInterpret(text, cats, lang) {
+  const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
+  if (typeof fetch !== 'function') throw fail('net');
+  const code = aiCode();
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
+  let r = null, j = null;
+  try {
+    r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Zenit-Code': code } : null) }, body: JSON.stringify(aiPayload(text, cats, lang)), signal: ctl ? ctl.signal : undefined });
+  } catch (e) { throw fail('net'); } finally { clearTimeout(tm); }
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (j && j.error) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad', String(j.error));
+  if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad');
+  const block = j && typeof j.block === 'string' ? j.block.trim() : '';
+  if (!block) throw fail('empty');
+  return block;
+}
+
 /* ============ Interprete del testo e della voce (italiano) ============
    Grammatica descritta in VOCE.md: numeri anche a parole, fasce orarie, durate, parti del giorno. */
 const L = 'a-zà-ÿ0-9';

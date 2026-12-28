@@ -18,6 +18,8 @@ function systemNotify(body, tag) {
 }
 const sysLang = () => { try { return (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en'; } catch (e) { return 'it'; } };
 const SX_BUF = 14;
+const vwNow = () => { try { return document.documentElement.clientWidth || window.innerWidth || 0; } catch (e) { return 0; } };
+const vhNow = () => { try { return window.innerHeight || 800; } catch (e) { return 800; } };
 const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /* ============ Filtro: tipi e categorie ============ */
@@ -84,9 +86,12 @@ export function App() {
   stRef.current = st;
 
   const [splash, setSplash] = useState(() => st.settings.splash !== false);
-  const [view, setView] = useState('grid');
-  const [days, setDays] = useState(1);
-  const [anchor, setAnchor] = useState(todayStr());
+  /* vista: l'ultima usata su questo dispositivo; al primo accesso Settimana sugli schermi larghi */
+  const view0 = useState(() => initialView(loadView(), vwNow()))[0];
+  const [view, setView] = useState(view0.view);
+  const [days, setDays] = useState(view0.days);
+  const [anchor, setAnchor] = useState(() => anchorFor(view0.days, todayStr(), !!st.settings.freeScroll));
+  useEffect(() => { saveView(view, days); }, [view, days]);
   const [filter, setFilter] = useState(NO_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
   const [hourH, setHourH] = useState(st.settings.hourH || 48);
@@ -100,11 +105,14 @@ export function App() {
   const [stack, setStack] = useState([]);
   const [confirm, setConfirm] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+  const [choice, setChoice] = useState(null);
+  const [ctx, setCtx] = useState(null);
   const toastT = useRef(null);
   const fabRef = useRef(null), mainRef = useRef(null);
   const today = todayStr();
 
-  const toast = (m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(null), 2600); };
+  /* avviso breve; con un'azione (Annulla) resta più a lungo */
+  const toast = (m, act) => { setToastMsg({ m, act: act || null }); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(null), act ? 7000 : 2600); };
   /* modifiche bloccate se un altro dispositivo collegato a Dropbox sta modificando: si chiede se proseguire da qui */
   const lockRef = useRef(false), claimRef = useRef(null);
   const guard = (fn) => {
@@ -141,10 +149,53 @@ export function App() {
       return { ...x, doneDates: dd };
     })
   })));
-  const askDelete = (it) => guard(() => setConfirm({
-    q: t('delItemQ'), txt: it.repeat && it.repeat.f !== 'none' ? t('delItemRep') : null, ok: t('del'), danger: true,
-    onOk: () => { setSt((s) => ({ ...s, items: s.items.filter((x) => x.id !== it.id) })); setSheet(null); setConfirm(null); toast(t('deleted')); }
-  }));
+  /* annulla dell'ultima operazione di incolla, duplica o elimina (un solo livello) */
+  const undoRef = useRef(null);
+  const doUndo = () => {
+    const u = undoRef.current;
+    if (!u) return false;
+    guard(() => {
+      undoRef.current = null;
+      setSt((s) => ({ ...s, items: u.del ? s.items.filter((x) => x.id !== u.del) : s.items.some((x) => x.id === u.put.id) ? s.items.map((x) => (x.id === u.put.id ? u.put : x)) : [...s.items, u.put] }));
+      toast(t('undone'));
+    });
+    return true;
+  };
+  const withUndo = (msg, u) => { undoRef.current = u; toast(msg, { label: t('undo'), fn: doUndo }); };
+  /* elimina: tutto l'elemento, oppure di una serie solo un'occorrenza (mode one) o da un'occorrenza in poi (mode next) */
+  const removeItem = (it, mode, d) => {
+    const cur = stRef.current.items.find((x) => x.id === it.id);
+    if (!cur) { setConfirm(null); setChoice(null); return; }
+    const next = mode === 'one' ? skipOcc(cur, d) : mode === 'next' ? cutSeries(cur, d) : null;
+    setSt((s) => ({ ...s, items: next ? s.items.map((x) => (x.id === cur.id ? next : x)) : s.items.filter((x) => x.id !== cur.id) }));
+    setSheet(null); setConfirm(null); setChoice(null);
+    withUndo(t('deleted'), { put: cur });
+  };
+  const askDelete = (it, d) => guard(() => {
+    const cur = stRef.current.items.find((x) => x.id === it.id) || it;
+    if (cur.type !== 'sveglia' && isRepeating(cur) && isOccurrence(cur, d)) {
+      setChoice({ q: t('delSeriesQ'), txt: t('delSeriesTxt', { d: fmtDayShort(d) }), opts: [
+        { label: t('delOne'), fn: () => removeItem(cur, 'one', d) },
+        { label: t('delNext'), fn: () => removeItem(cur, 'next', d) },
+        { label: t('delAll'), danger: true, fn: () => removeItem(cur, 'all') }
+      ] });
+      return;
+    }
+    setConfirm({ q: t('delItemQ'), txt: isRepeating(cur) ? t('delItemRep') : null, ok: t('del'), danger: true, onOk: () => removeItem(cur, 'all') });
+  });
+  /* copia, incolla, duplica: la copia è un elemento singolo, lasciato selezionato per trascinarlo */
+  const selApi = useRef({});
+  const clipRef = useRef(null);
+  const [hasClip, setHasClip] = useState(false);
+  const copyItem = (o) => { clipRef.current = { it: o.it, date: o.date }; setHasClip(true); toast(t('copied')); };
+  const addCopy = (src, d, at, msg) => guard(() => {
+    const n = copyOcc(src, d, at);
+    setSt((s) => ({ ...s, items: [...s.items, n] }));
+    if (selApi.current.setSel) selApi.current.setSel(n.id + '@' + n.date);
+    withUndo(msg, { del: n.id });
+  });
+  const duplicate = (o) => addCopy(o.it, o.date, null, t('duplicated'));
+  const pasteAt = (cell) => { const c = clipRef.current; if (c) addCopy(c.it, c.date, cell, t('pasted')); };
 
   /* da fare del giorno */
   const setTodos = (d, list) => guard(() => setSt((s) => { const td = { ...(s.todos || {}) }; if (list.length) td[d] = list; else delete td[d]; return { ...s, todos: td }; }));
@@ -454,12 +505,22 @@ export function App() {
   }, []);
   const goDate = (v) => { if (!v) return; setAnchor(v); setNonce((n) => n + 1); };
   /* tablet e computer: accanto al calendario il pannello del giorno */
-  const vwNow = () => { try { return document.documentElement.clientWidth || window.innerWidth || 0; } catch (e) { return 0; } };
-  const vhNow = () => { try { return window.innerHeight || 800; } catch (e) { return 800; } };
   const [vw, setVw] = useState(vwNow);
   const [vh, setVh] = useState(vhNow);
   useEffect(() => { const r = () => { setVw(vwNow()); setVh(vhNow()); }; window.addEventListener('resize', r); window.addEventListener('orientationchange', r); return () => { window.removeEventListener('resize', r); window.removeEventListener('orientationchange', r); }; }, []);
   const short = vh < 520;
+  /* barra estesa: tasti separati da 760 px, da 1.180 px anche Nuovo, Impostazioni e tema */
+  const wide = vw >= WIDE_W && !short, desk = vw >= DESK_W && !short;
+  /* zoom verticale dal cursore: l'ora al centro resta al centro */
+  const zoomT = useRef(null);
+  const zoomTo = (v) => {
+    const h = Math.max(24, Math.min(160, v)), h0 = hourHRef.current;
+    const el = mainRef.current && mainRef.current.querySelector('.g-scroll');
+    const cy = el ? el.clientHeight / 2 : 0, st0 = el ? el.scrollTop : 0;
+    setHourH(h);
+    if (el) requestAnimationFrame(() => { el.scrollTop = (st0 + cy) * (h / h0) - cy; });
+    clearTimeout(zoomT.current); zoomT.current = setTimeout(commitHourH, 400);
+  };
   const side = (view === 'month' && vw >= 760) || (view === 'grid' && (days <= 3 ? vw >= 760 : vw >= 1180));
   const [selDay, setSelDay] = useState(null);
   const panelDay = view === 'month' ? anchor : selDay && vis.includes(selDay) ? selDay : vis.includes(today) ? today : vis[0];
@@ -482,6 +543,48 @@ export function App() {
   const newDate = () => (view === 'gantt' ? today : view === 'month' ? anchor : vis.includes(today) ? today : vis[0]);
   const newSheet = (autoMic) => guard(() => setSheet({ item: newItem({ date: newDate(), cat: newCat }), isNew: true, autoMic }));
   const onNewAt = (d) => guard(() => setSheet({ item: newItem({ date: d.date, start: d.start, end: d.end, cat: newCat }), isNew: true, preset: true }));
+  const fabNew = (autoMic) => { if (draft && view === 'grid') { const d = draft; setDraft(null); onNewAt(d); } else newSheet(autoMic); };
+  /* Ctrl+V: stessa posizione dell'originale; se quel giorno non è in vista, il primo giorno guardato */
+  const pasteSame = () => {
+    const c = clipRef.current;
+    if (!c) return false;
+    const d = view === 'grid' && !vis.includes(c.date) ? vis[0] : view === 'month' && c.date.slice(0, 7) !== anchor.slice(0, 7) ? anchor : c.date;
+    addCopy(c.it, c.date, d !== c.date ? { date: d } : null, t('pasted'));
+    return true;
+  };
+  /* menu del clic destro: su un elemento o su una cella vuota */
+  const ctxItems = (c) => (c.occ ? [
+    { k: 'copy', icon: 'copy', fn: () => copyItem(c.occ) },
+    { k: 'duplicate', icon: 'plus', fn: () => duplicate(c.occ) },
+    { k: 'editItem', icon: 'edit', fn: () => guard(() => setSheet({ item: c.occ.it, occDate: c.occ.date, isNew: false, view: false })) },
+    { k: 'del', icon: 'trash', danger: true, fn: () => askDelete(c.occ.it, c.occ.date) }
+  ] : [
+    { k: 'pasteHere', icon: 'paste', off: !hasClip, fn: () => pasteAt(c.cell) },
+    { k: 'newItem', icon: 'plus', fn: () => (c.cell.start != null ? onNewAt({ date: c.cell.date, start: c.cell.start, end: Math.min(c.cell.start + 60, 1440) }) : guard(() => setSheet({ item: newItem({ date: c.cell.date, cat: newCat }), isNew: true }))) }
+  ]);
+  /* tastiera: Ctrl/Cmd+C, V, Z e Canc, non mentre si scrive o con un foglio aperto */
+  const keyRef = useRef(null);
+  keyRef.current = (e) => {
+    const el = document.activeElement, tag = el && el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+    if (document.querySelector('.ov, .screen, .splash, .ctx-ov')) return;
+    const mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+    if (e.altKey || (mod && e.shiftKey)) return;
+    const o = view === 'grid' ? selApi.current.occ : null;
+    const picked = () => { try { return !!String(window.getSelection() || ''); } catch (x) { return false; } };
+    if (mod && k === 'c') { if (o && !o.draft && !picked()) { e.preventDefault(); copyItem(o); } }
+    else if (mod && k === 'v') { if (pasteSame()) e.preventDefault(); }
+    else if (mod && k === 'z') { if (doUndo()) e.preventDefault(); }
+    else if (!mod && (k === 'delete' || k === 'backspace') && o) {
+      e.preventDefault();
+      if (o.draft) { setDraft(null); selApi.current.setSel(null); } else askDelete(o.it, o.date);
+    }
+  };
+  useEffect(() => {
+    const k = (e) => keyRef.current(e);
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
   const onSaveSheet = (it, extra) => {
     const isNew = sheet && sheet.isNew;
     saveItem(it);
@@ -558,22 +661,36 @@ export function App() {
           <span className="hdr-x">
             <button className="ib" aria-label={t('evRem')} title={t('evRem')} onClick={() => push({ kind: 'agenda', tab: 'list' })}><UIcon n="list" size={20} /></button>
             <button className="ib" aria-label={t('alarms')} title={t('alarms')} onClick={() => push({ kind: 'agenda', tab: 'alarms' })}><TypeShape type="sveglia" color="currentColor" size={19} /></button>
-            {!compact && <button className="ib" aria-label={t('search')} title={t('search')} onClick={() => push({ kind: 'search' })}><UIcon n="search" /></button>}
+            {!compact && !wide && <button className="ib" aria-label={t('search')} title={t('search')} onClick={() => push({ kind: 'search' })}><UIcon n="search" /></button>}
           </span>
         </div>
-        <div className="hdr2">
+        <div className={'hdr2' + (wide ? ' wide' : '')}>
           <h1 ref={h1Ref} className={'tf' + tfmt} {...lpTitle} title={t('goDate')}>{title}</h1>
           <div className="row-c gap6">
             {sync.ro && <button className="ctl ro" title={t('roHere')} onClick={() => guard(() => {})}><UIcon n="eye" size={17} /><span>{t('roShort')}</span></button>}
-            {view !== 'gantt' && (
-              <button className={'ctl filt' + (fOn ? ' on' : '')} aria-label={t('filter')} aria-pressed={fOn} onClick={() => setFilterOpen(true)}><UIcon n="filter" size={18} />{fOn && <i />}</button>
+            {wide && view === 'grid' && (
+              <label className="zoom" title={t('zoomTxt')}><UIcon n="zoom" size={16} /><input type="range" min="24" max="160" step="2" value={Math.round(hourH)} aria-label={t('zoom')} onChange={(e) => zoomTo(+e.target.value)} /></label>
             )}
-            <button className="ctl txt today" {...lpToday} aria-haspopup="menu" title={t('today') + ' - ' + t('moreHint')}>{t('today')}<i className="corner" /></button>
+            {view !== 'gantt' && (
+              <button className={'ctl filt' + (wide ? ' lab' : '') + (fOn ? ' on' : '')} aria-label={t('filter')} aria-pressed={fOn} onClick={() => setFilterOpen(true)}><UIcon n="filter" size={18} />{wide && <span>{t('filter')}</span>}{fOn && <i />}</button>
+            )}
+            {wide && <button className="ctl lab" onClick={() => push({ kind: 'search' })}><UIcon n="search" size={17} /><span>{t('search')}</span></button>}
+            {wide && <button className="ctl lab" onClick={openPick}><UIcon n="cal" size={17} /><span>{t('goDate')}</span></button>}
+            {wide
+              ? <button className="ctl txt today" onClick={goToday}>{t('today')}</button>
+              : <button className="ctl txt today" {...lpToday} aria-haspopup="menu" title={t('today') + ' - ' + t('moreHint')}>{t('today')}<i className="corner" /></button>}
             {view !== 'gantt' && (
               <span className="ctl-pair">
                 <button className="ctl" aria-label={t('prev')} {...lpPrev}><UIcon n="left" size={17} sw={2.1} /></button>
                 <button className="ctl" aria-label={t('next')} {...lpNext}><UIcon n="right" size={17} sw={2.1} /></button>
               </span>
+            )}
+            {desk && (
+              <>
+                <button className="ctl lab new" onClick={() => fabNew(false)}><UIcon n="plus" size={17} sw={2.3} /><span>{t('newItem')}</span></button>
+                <button className="ctl lab" onClick={() => push({ kind: 'settings' })}><UIcon n="gear" size={17} /><span>{t('settings')}</span></button>
+                <button className="ctl" aria-label={t('themeSwitch')} title={t('themeSwitch')} onClick={() => setSettings({ theme: theme === 'dark' ? 'light' : 'dark' })}><UIcon n={theme === 'dark' ? 'sun' : 'moon'} size={17} /></button>
+              </>
             )}
           </div>
         </div>
@@ -584,14 +701,14 @@ export function App() {
         {view === 'grid' && (
           <GridView st={st} dates={dates} anchor={anchor} sx={sx} visN={days} pass={pass} newCat={newCat} sun={sun} hol={hol} hourH={hourH} setHourH={setHourH} commitHourH={commitHourH} onOpen={openOcc}
             onSave={(it) => saveItem(it)} onToggle={toggleDone} onShift={(dir) => setAnchor((a) => addDays(a, dir * (days === 7 ? 7 : 1)))} onPinchDays={pinchDays}
-            onSwipe={step} onVisible={setAnchor} onNewAt={onNewAt} nonce={nonce} draft={draft} setDraft={setDraft} />
+            onSwipe={step} onVisible={setAnchor} onNewAt={onNewAt} nonce={nonce} draft={draft} setDraft={setDraft} selApi={selApi} onCtx={setCtx} />
         )}
         {view === 'month' && (
           <MonthView st={st} anchor={anchor} pass={pass} titles={!!st.settings.monthTitles} setTitles={(v) => setSettings({ monthTitles: v })} free={free} hol={hol}
             onVisible={(m) => setAnchor((a) => m.slice(0, 8) + pad(Math.min(dnum(a), daysInMonth(m))))}
             onSelect={setAnchor} onOpen={openOcc} onToggle={toggleDone} onOpenDay={openDay} side={side} short={short}
             extra={<TodoBox key={anchor} {...todoProps(anchor)} />}
-            onPinchOut={() => { setView('grid'); toDays(7); }} onSwipe={step} />
+            onPinchOut={() => { setView('grid'); toDays(7); }} onSwipe={step} onCtx={setCtx} />
         )}
         {view === 'gantt' && (
           <GanttView st={st} anchor={anchor} scale={gScale} hols={hols} setScale={(v) => setSettings({ ganttScale: v })} onOpenItem={openOcc} onCats={() => setGanttCats(true)} nonce={nonce}
@@ -603,16 +720,18 @@ export function App() {
             onOpenDay={view === 'month' || days > 1 ? openDay : null} mini={view !== 'month' && vh >= 600} />
         )}
       </main>
-      <button ref={fabRef} className={'fab' + (draft ? ' ready' : '')} aria-label={t('add')} onClick={() => { if (draft && view === 'grid') { const d = draft; setDraft(null); onNewAt(d); } else newSheet(true); }}><UIcon n="plus" size={26} sw={2.2} /></button>
+      <button ref={fabRef} className={'fab' + (draft ? ' ready' : '')} aria-label={t('add')} onClick={() => fabNew(true)}><UIcon n="plus" size={26} sw={2.2} /></button>
 
       {sheet && sheet.view && (
         <ItemView key={'v' + sheet.item.id} st={st} it={sheet.item} occDate={sheet.occDate} onClose={() => setSheet(null)} onToggleDone={toggleDone}
           onFolioPick={() => guard(() => setFolioFor(sheet.item.id))} onFolioUnlink={() => setFolio([sheet.item.id], null)} onFolioCache={cacheFolio} toast={toast}
-          onEdit={() => guard(() => setSheet((x) => ({ ...x, view: false })))} />
+          onEdit={() => guard(() => setSheet((x) => ({ ...x, view: false })))}
+          onDuplicate={() => { const s0 = sheet; setSheet(null); duplicate({ it: st.items.find((x) => x.id === s0.item.id) || s0.item, date: s0.occDate || s0.item.date }); }}
+          onDelete={() => askDelete(sheet.item, sheet.occDate)} />
       )}
       {sheet && !sheet.view && (
         <ItemSheet key={sheet.item.id} st={st} init={sheet.item} occDate={sheet.occDate} isNew={sheet.isNew} autoMic={sheet.autoMic} preset={sheet.preset}
-          onClose={() => setSheet(null)} onSave={onSaveSheet} onDelete={askDelete} onPickCat={openPicker} onBlock={openBlock}
+          onClose={() => setSheet(null)} onSave={onSaveSheet} onDelete={(it) => askDelete(it, sheet.occDate)} onPickCat={openPicker} onBlock={openBlock}
           onToggleDone={toggleDone} toast={toast} />
       )}
       {folioFor && st.items.some((x) => x.id === folioFor) && <FolioSheet st={st} it={st.items.find((x) => x.id === folioFor)} onLink={setFolio} onMade={(f, n) => { cacheFolio(f, n); toast(t('folioMade')); }} onClose={() => setFolioFor(null)} />}
@@ -635,8 +754,15 @@ export function App() {
         </Sheet>
       )}
       {datePick && <DatePicker value={view === 'grid' ? vis[0] : anchor} onPick={(d) => { goDate(view === 'grid' && days === 5 && wd(d) < 5 ? startOfWeek(d) : d); }} onClose={() => setDatePick(false)} />}
+      {ctx && <CtxMenu x={ctx.x} y={ctx.y} items={ctxItems(ctx)} onClose={() => setCtx(null)} />}
       {confirm && <Confirm {...confirm} onCancel={() => setConfirm(null)} />}
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {choice && <Choice {...choice} onCancel={() => setChoice(null)} />}
+      {toastMsg && (
+        <div className={'toast' + (toastMsg.act ? ' act' : '')} role="status">
+          <span>{toastMsg.m}</span>
+          {toastMsg.act && <button onClick={() => { const a = toastMsg.act; clearTimeout(toastT.current); setToastMsg(null); a.fn(); }}>{toastMsg.act.label}</button>}
+        </div>
+      )}
       {newVer && !splash && (
         <div className="upd" role="status">
           <UIcon n="info" size={18} /><span>{t('newVer', { v: newVer })}</span>

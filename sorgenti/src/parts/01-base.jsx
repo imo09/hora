@@ -1,9 +1,9 @@
-/* hora 1.9 - calendario locale di nautargo
+/* hora 2.0 - calendario locale di nautargo
    File unico React. Build: node build.mjs */
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-export const VERSION = '1.9';
+export const VERSION = '2.0';
 
 /* ============ Testi IT / EN ============ */
 const STR = {
@@ -82,7 +82,14 @@ const STR = {
     sSync: 'Sincronizzazione', dbxNoKey: 'Pronta: manca la chiave dell\'app Dropbox', soon: 'presto', dbxLink: 'Collega Dropbox', dbxSync: 'Sincronizza', syncing: 'Sincronizzazione...',
     lastSync: 'Ultima: {d}', never: 'Mai', dbxUnlink: 'Scollega Dropbox', syncConflictQ: 'Dati diversi su Dropbox', syncConflictTxt: 'Sono cambiati sia qui sia su un altro dispositivo. Quali tieni?',
     useDbx: 'Usa Dropbox', useHere: 'Usa questi', syncOk: 'Sincronizzato', syncFail: 'Sincronizzazione non riuscita', newVer: 'Nuova versione {v}', reload: 'Ricarica', group: 'Gruppo', active: 'Attiva',
-    expData: 'Esporta', impData: 'Importa', gantt2: 'Attività', ganttTxt: 'Cronoprogramma per categorie'
+    expData: 'Esporta', impData: 'Importa', gantt2: 'Attività', ganttTxt: 'Cronoprogramma per categorie',
+    /* 2.0 */
+    copy: 'Copia', duplicate: 'Duplica', pasted: 'Incollato', duplicated: 'Duplicato', undo: 'Annulla', undone: 'Annullato', itemMenu: 'Azioni',
+    delSeriesQ: 'Eliminare un elemento che si ripete?', delSeriesTxt: 'Occorrenza di {d}: scegli cosa eliminare.', delOne: 'Solo questo', delNext: 'Questo e i successivi', delAll: 'Tutta la serie',
+    zoom: 'Zoom verticale', zoomTxt: 'Altezza delle ore (anche Ctrl + rotella sul calendario)', themeSwitch: 'Tema chiaro o scuro',
+    aiAsk: 'Interpreta con IA', aiBusy: 'Interpreto...', aiNoText: 'Scrivi o detta prima il testo', fromAi: 'Origine: IA',
+    aiNet: 'Servizio IA non raggiungibile: controlla la rete e riprova.', aiEmpty: 'L\'IA non ha riconosciuto elementi in questo testo.', aiFail: 'L\'IA non ha risposto come previsto',
+    aiCodeBad: 'Codice per l\'IA mancante o non valido: controllalo in Impostazioni, Dati.', aiCodeL: 'Codice per l\'IA', aiCodeTxt: 'Per "Interpreta con IA" nel Nuovo. Resta solo su questo dispositivo.', aiCodePh: 'codice'
   },
   en: {
     today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
@@ -159,7 +166,14 @@ const STR = {
     sSync: 'Sync', dbxNoKey: 'Ready: the Dropbox app key is missing', soon: 'soon', dbxLink: 'Connect Dropbox', dbxSync: 'Sync', syncing: 'Syncing...',
     lastSync: 'Last: {d}', never: 'Never', dbxUnlink: 'Disconnect Dropbox', syncConflictQ: 'Different data on Dropbox', syncConflictTxt: 'Data changed both here and on another device. Which do you keep?',
     useDbx: 'Use Dropbox', useHere: 'Use these', syncOk: 'Synced', syncFail: 'Sync failed', newVer: 'New version {v}', reload: 'Reload', group: 'Group', active: 'On',
-    expData: 'Export', impData: 'Import', gantt2: 'Timeline', ganttTxt: 'Schedule by category'
+    expData: 'Export', impData: 'Import', gantt2: 'Timeline', ganttTxt: 'Schedule by category',
+    /* 2.0 */
+    copy: 'Copy', duplicate: 'Duplicate', pasted: 'Pasted', duplicated: 'Duplicated', undo: 'Undo', undone: 'Undone', itemMenu: 'Actions',
+    delSeriesQ: 'Delete a repeating item?', delSeriesTxt: 'Occurrence of {d}: choose what to delete.', delOne: 'Only this one', delNext: 'This and the following', delAll: 'The whole series',
+    zoom: 'Vertical zoom', zoomTxt: 'Hour height (also Ctrl + wheel over the calendar)', themeSwitch: 'Light or dark theme',
+    aiAsk: 'Interpret with AI', aiBusy: 'Interpreting...', aiNoText: 'Type or dictate the text first', fromAi: 'Source: AI',
+    aiNet: 'AI service unreachable: check the network and try again.', aiEmpty: 'The AI did not recognise any item in this text.', aiFail: 'The AI did not answer as expected',
+    aiCodeBad: 'AI code missing or not valid: check it in Settings, Data.', aiCodeL: 'AI code', aiCodeTxt: 'For "Interpret with AI" in New. It stays on this device only.', aiCodePh: 'code'
   }
 };
 let LANG = 'it';
@@ -347,7 +361,7 @@ const UI = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14', upload: 'M12 16V5M7 10l5-5 5 5M5 20h14',
   swipe: 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4', tag: 'M3 12V4h8l10 10-8 8zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5', help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5',
-  done: 'M4 5h16v14H4zM8 12l3 3 5-6', star: 'M12 3.5l2.6 5.4 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.9z', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tap: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1.2a2 2 0 0 1 1.4 2.3L17 19a2 2 0 0 1-2 1.6h-4.2a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', cloud: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18zM12 11v6M9.5 14.5L12 17l2.5-2.5', ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z', copy: 'M8 8h11v12H8zM5 16V4h11', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01', type: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
+  done: 'M4 5h16v14H4zM8 12l3 3 5-6', star: 'M12 3.5l2.6 5.4 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.9z', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tap: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1.2a2 2 0 0 1 1.4 2.3L17 19a2 2 0 0 1-2 1.6h-4.2a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', cloud: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18zM12 11v6M9.5 14.5L12 17l2.5-2.5', ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z', copy: 'M8 8h11v12H8zM5 16V4h11', paste: 'M9 4H6v16h12V4h-3M9 3h6v3H9zM9 11h6M9 15h4', zoom: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01', type: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
 };
 export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: color === 'currentColor' ? undefined : { color } };

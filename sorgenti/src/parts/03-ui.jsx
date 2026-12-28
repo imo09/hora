@@ -56,6 +56,45 @@ function Confirm({ q, txt, ok, onOk, onCancel, danger, cancel, onCancelAlt }) {
     </div>
   );
 }
+/* scelta tra più azioni, una per riga (es. eliminare un elemento che si ripete) */
+function Choice({ q, txt, opts, onCancel }) {
+  return (
+    <div className="ov center" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="dlg" role="alertdialog" aria-label={q}>
+        <h3>{q}</h3>
+        {txt && <p>{txt}</p>}
+        <div className="dlg-o">
+          {opts.map((o) => <button key={o.label} className={'btn' + (o.danger ? ' danger-o' : '')} onClick={o.fn}>{o.label}</button>)}
+        </div>
+        <div className="dlg-b"><button className="btn" onClick={onCancel}>{t('cancel')}</button></div>
+      </div>
+    </div>
+  );
+}
+/* menu del clic destro: accanto al puntatore, sempre dentro lo schermo */
+function CtxMenu({ x, y, items, onClose }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    setPos({ left: Math.max(6, Math.min(x, vw - el.offsetWidth - 6)), top: Math.max(6, Math.min(y, vh - el.offsetHeight - 6)) });
+  }, [x, y]);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', k);
+    window.addEventListener('resize', onClose);
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('resize', onClose); };
+  }, [onClose]);
+  return (
+    <div className="ctx-ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
+      <div className="ctx" role="menu" aria-label={t('itemMenu')} ref={ref} style={pos}>
+        {items.map((m) => <button key={m.k} role="menuitem" className={m.danger ? 'danger' : ''} disabled={!!m.off} onClick={() => { onClose(); m.fn(); }}><UIcon n={m.icon} size={17} />{t(m.k)}</button>)}
+      </div>
+    </div>
+  );
+}
 function CatTile({ cats, id, size = 28 }) {
   const tn = catTone(cats, id);
   return (

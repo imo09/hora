@@ -217,9 +217,9 @@ assert.ok(!$$('.gt-row').some((r) => r.textContent.includes('Sveglia')), 'svegli
 click(byText('.seg.sm button', 'Mesi')); await wait();
 assert.equal($$('.gh-mm').length, 48); ok('scala mesi (4 anni, scorrimento infinito)');
 assert.ok(!$('button[aria-label="Successivo"]') && $('.ctl.today'), 'Attività: senza frecce, con Oggi e le sue opzioni');
-const td = $('.ctl.today');
-td.dispatchEvent(new w.Event('pointerdown', { bubbles: true })); await wait(560); td.dispatchEvent(new w.Event('pointerup', { bubbles: true })); await wait();
-click(byText('.list.menu .li', 'Vai a data')); await wait();
+// 2.0: su schermo largo (qui 1024 px) le opzioni di Oggi sono tasti separati nella barra
+assert.ok(!$('.ctl.today .corner') && byText('.hdr2 .ctl.lab', 'Cerca'), 'barra estesa');
+click(byText('.hdr2 .ctl.lab', 'Vai a data')); await wait();
 click(byText('.dp-grid button', '2027')); await wait();
 click(byText('.dp-grid button', 'Mar')); await wait();
 click($$('.dp-grid button').find((b) => b.textContent === '10')); await wait();

@@ -581,3 +581,23 @@ textarea.paste{font:400 13px/1.5 'Space Mono',monospace;margin-top:4px}
   .month:has(.m-list) .m-fix,.month:has(.m-list) .m-scroll{grid-column:1;grid-row:2;overflow-y:auto;margin-bottom:8px}
   .month:has(.m-list) .m-list{grid-column:2;grid-row:1/3;margin:0;border-top:0;border-left:1px solid var(--line);overflow-y:auto;padding:6px 12px 80px}
 }
+/* 2.0: barra estesa su tablet e computer, zoom verticale, menu del clic destro, annulla, inserimento con l'IA */
+.ctl.lab{padding:0 12px}.ctl.lab span{white-space:nowrap}
+.ctl.filt.lab{padding:0 10px}
+.ctl.new{background:var(--tealInk);border-color:var(--tealInk);color:#fff}
+.zoom{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);flex:none}
+.zoom input{width:104px;min-height:0;height:22px;padding:0;border:0;border-radius:0;background:none;accent-color:var(--teal);cursor:pointer}
+@media (max-width:940px){.zoom input{width:64px}.zoom svg{display:none}.hdr2.wide .ctl.lab{padding:0 9px;gap:5px}.hdr2.wide .ctl.txt{padding:0 11px}}
+.ctx-ov{position:fixed;inset:0;z-index:95}
+.ctx{position:fixed;min-width:190px;padding:5px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 32px var(--shadow);display:flex;flex-direction:column}
+.ctx button{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:500;color:var(--ink);text-align:left}
+.ctx button:hover{background:var(--soft)}.ctx button:disabled{opacity:.4;pointer-events:none}.ctx button.danger{color:var(--rust)}
+.dlg-o{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}.dlg-o .btn{height:46px;justify-content:flex-start}.dlg-o .btn.danger-o{color:var(--rust)}
+.toast.act{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px}
+.toast button{height:34px;padding:0 12px;border-radius:10px;color:var(--brass);font-weight:700;font-size:14px;flex:none}
+.ad-chip.sel{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px currentColor;z-index:2}
+.iv-head .ib.del{color:var(--rust)}
+.ai-row{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-top:2px}
+.ai-row .lnk:disabled{opacity:.45;pointer-events:none}
+.ai-err{margin:0 0 4px;padding:8px 10px;border-radius:10px;background:var(--brassSoft);color:var(--brassInk);font-size:13px;line-height:1.4}
+.li-in{max-width:42%;min-height:38px}

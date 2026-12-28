@@ -1,6 +1,23 @@
-# hora 1.9
+# hora 2.0
 
 Calendario calmo e locale di nautargo (prima "marea"). File sorgente unico: `src/hora.jsx` (React, generato da `src/parts/`), stile in `src/style.css`.
+
+## Novità della 2.0
+
+1. Ultima vista: la vista (Giorno, 3, 5 giorni, Settimana, Mese, Attività) resta salvata sul dispositivo e si riapre uguale. Al primo accesso su uno schermo da 1.180 px in su si parte dalla Settimana, altrimenti dal Giorno.
+2. Zoom verticale del calendario a ore: da 760 px un cursore nella seconda riga della barra, in alternativa a Ctrl + rotella con il puntatore sul calendario (e al pizzico verticale su touch). L'altezza dell'ora resta salvata sul dispositivo. Nessun cursore orizzontale: per i giorni bastano i selettori in alto.
+3. Barra estesa: da 760 px le opzioni di Oggi diventano tasti con etichetta (Filtro, Cerca, Vai a data, Oggi, frecce); da 1.180 px ci sono anche Nuovo, Impostazioni e il commutatore del tema chiaro o scuro. Sotto 760 px, e sul telefono in orizzontale, tutto resta com'era.
+4. Clic destro (solo mouse): su un elemento Copia, Duplica, Modifica, Elimina; su una cella vuota Incolla qui (a quel giorno e a quell'ora) e Nuovo. Vale anche nel Mese, sui giorni e sull'elenco del giorno. Su touch la pressione lunga resta quella di sempre.
+5. Tastiera: Ctrl o Cmd + C copia l'elemento selezionato, Ctrl + V lo incolla nella stessa posizione e lascia la copia selezionata per trascinarla, Canc o Backspace elimina con conferma, Ctrl + Z annulla l'ultimo incolla, duplica o elimina (un livello; l'avviso in basso ha anche il tasto Annulla). Col mouse un elemento aperto resta selezionato alla chiusura del riepilogo. Le scorciatoie non agiscono mentre si scrive o con un foglio aperto.
+6. Riepilogo di un elemento: accanto alla matita le icone Duplica ed Elimina.
+7. Serie ripetute: eliminando un'occorrenza si sceglie tra "Solo questo" (la serie salta quel giorno, nel file .ics diventa EXDATE), "Questo e i successivi" (la serie finisce all'occorrenza precedente, "Fino al") e "Tutta la serie". La copia di un'occorrenza è un elemento singolo, senza ripetizione e senza nota di folio. Le sveglie si eliminano intere, come prima.
+8. Interpreta con IA: nel Nuovo, sotto il campo "Scrivi o detta", il testo scritto o dettato va al servizio `AI_URL` (`src/parts/02-logic.jsx`) e la risposta arriva nell'elenco "Da aggiungere", come un blocco incollato: niente viene salvato senza conferma. Il codice di accesso si inserisce in Impostazioni > Dati > Codice per l'IA; resta solo sul dispositivo (chiave locale `hora.ai`), fuori da backup e sincronizzazione.
+9. Dropbox: chiave dell'app inserita, quindi in Impostazioni > Sincronizzazione compare "Collega Dropbox". L'indirizzo di ritorno è quello da cui si apre l'app (origine e percorso), da registrare tra i Redirect URI dell'app Dropbox.
+10. Test: nuova serie `test/v20.test.mjs` (serie, copia, vista salvata, barra estesa, clic destro, tastiera, IA).
+
+### Servizio per "Interpreta con IA"
+
+Richiesta: `POST` a `AI_URL` con JSON `{ "text", "today": "AAAA-MM-GG", "weekday": "lunedì", "categories": ["Lavoro", "Personale › Viaggio"], "lang": "it" }` e intestazione facoltativa `X-Zenit-Code`. Risposta: `{ "block": "#hora\n..." }` nel formato descritto sotto ("Formato del blocco per Claude") oppure `{ "error": "..." }`.
 
 ## Novità della 1.9
 
@@ -76,8 +93,8 @@ Calendario calmo e locale di nautargo (prima "marea"). File sorgente unico: `src
 
 1. Su https://www.dropbox.com/developers/apps crea un'app: "Scoped access", accesso "App folder", nome ad esempio `hora-nautargo`.
 2. In Permissions abilita `files.content.write` e `files.content.read`, poi Submit.
-3. In Settings > OAuth 2 > Redirect URIs aggiungi `https://hora.nautargo.com/`.
-4. Copia la "App key" (non serve il segreto: hora usa PKCE) e inseriscila in `src/parts/07b-screens.jsx`, costante `DBX_KEY`, poi `npm test` e pubblica.
+3. In Settings > OAuth 2 > Redirect URIs aggiungi `https://hora.nautargo.com/`. hora usa come ritorno l'indirizzo da cui è aperta: se il dominio cambia, va aggiunto anche quello nuovo.
+4. La "App key" (non serve il segreto: hora usa PKCE) sta in `src/parts/07b-screens.jsx`, costante `DBX_KEY`: dalla 2.0 è già inserita. Per cambiarla: modifica la costante, poi `npm test` e pubblica.
 5. In hora: Impostazioni > Sincronizzazione > Collega Dropbox. I dati vanno nel file `/Apps/<nome app>/hora.json`, con il dispositivo che sta modificando; gli altri sono in sola lettura finché non prendono il controllo.
 
 ## Novità della 1.3
@@ -107,12 +124,12 @@ Calendario calmo e locale di nautargo (prima "marea"). File sorgente unico: `src
 
 1. `npm install` una volta sola.
 2. `npm run build` crea la cartella `dist/` pronta per GitHub Pages.
-3. `npm test` rifà il build ed esegue i test (motore, rendering, gesti touch, 5 giorni).
+3. `npm test` rifà il build ed esegue i test (motore, rendering, gesti touch, 5 giorni, una serie per versione).
 
 ## Pubblicazione su hora.nautargo.com
 
 1. Crea su GitHub il repository `hora`.
-2. Carica nella radice del repository tutti i file del pacchetto `hora-sito-1.9.zip` (index.html, manifest, sw.js, icone, CNAME).
+2. Carica nella radice del repository tutti i file del pacchetto `hora-sito-2.0.zip` (index.html, manifest, sw.js, icone, CNAME).
 3. In Settings > Pages scegli il ramo `main` e la cartella `/ (root)`.
 4. Su Aruba aggiungi un record CNAME: nome `hora`, valore `imo09.github.io`.
 5. Torna in Settings > Pages, attendi il controllo del dominio e attiva "Enforce HTTPS".

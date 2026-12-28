@@ -43,6 +43,8 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
   const [help, setHelp] = useState(false);
   const [autoSave, setAutoSave] = useState(false);
   const [folioPick, setFolioPick] = useState(false);
+  const [ai, setAi] = useState({ busy: false, err: null });
+  const alive = useRef(true);
   const touched = useRef(new Set());
   const recRef = useRef(null), taRef = useRef(null);
   const set = (k, v) => { touched.current.add(k); setF((p) => ({ ...p, [k]: v })); };
@@ -94,7 +96,26 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
     return () => { try { if (recRef.current) recRef.current.abort(); } catch (e) { /* niente */ } };
   }, []);
   useEffect(() => { if (autoSave) save(); }, [autoSave]);
+  useEffect(() => () => { alive.current = false; }, []);
   const stopMic = () => { if (listening && recRef.current) { try { recRef.current.stop(); } catch (e) { /* niente */ } } };
+  /* Interpreta con IA: il testo va al servizio, il blocco che torna passa dall'elenco "Da aggiungere" (niente viene salvato senza conferma) */
+  const askAi = async () => {
+    const tx = text.trim();
+    if (ai.busy) return;
+    if (!tx) { setAi({ busy: false, err: t('aiNoText') }); if (taRef.current) taRef.current.focus(); return; }
+    stopMic();
+    setAi({ busy: true, err: null });
+    try {
+      const block = await aiInterpret(tx, st.cats, st.settings.lang || 'it');
+      if (!alive.current) return;
+      if (!parseBlock(block, st.cats).length) { setAi({ busy: false, err: t('aiEmpty') }); return; }
+      setAi({ busy: false, err: null });
+      onBlock(block, 'ai');
+    } catch (e) {
+      if (!alive.current) return;
+      setAi({ busy: false, err: e.code === 'net' ? t('aiNet') : e.code === 'empty' ? t('aiEmpty') : e.code === 'code' ? t('aiCodeBad') : t('aiFail') + (e.code === 'bad' && e.message && e.message !== 'bad' ? ': ' + e.message : '.') });
+    }
+  };
   const multi = f.type === 'evento' && !!f.endDate && f.endDate > f.date;
   const setTime = (k, v) => {
     touched.current.add('time');
@@ -157,7 +178,11 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
               </div>
               <button className={'mic' + (listening ? ' on' : '')} aria-label={t('dictate')} onClick={mic}><UIcon n="mic" size={20} /></button>
             </div>
-            <button className="lnk sm" aria-expanded={help} onClick={() => setHelp(!help)}><UIcon n="help" size={16} />{t('voiceHelp')}</button>
+            <div className="ai-row">
+              <button className="lnk sm" aria-expanded={help} onClick={() => setHelp(!help)}><UIcon n="help" size={16} />{t('voiceHelp')}</button>
+              <button className="lnk sm ai-go" disabled={ai.busy} aria-busy={ai.busy} onClick={askAi}><UIcon n="ai" size={16} />{ai.busy ? t('aiBusy') : t('aiAsk')}</button>
+            </div>
+            {ai.err && <p className="ai-err" role="alert">{ai.err}</p>}
             {help && (
               <div className="vhelp">
                 <p>{t('voiceTxt')}</p>
@@ -310,7 +335,7 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
 }
 
 /* ============ Riepilogo di un elemento: tutto a colpo d'occhio, la matita porta alla modifica ============ */
-function ItemView({ st, it, occDate, onClose, onEdit, onToggleDone, onFolioPick, onFolioUnlink, onFolioCache, toast }) {
+function ItemView({ st, it, occDate, onClose, onEdit, onDuplicate, onDelete, onToggleDone, onFolioPick, onFolioUnlink, onFolioCache, toast }) {
   const d = occDate || it.date;
   const tn = catTone(st.cats, it.cat);
   const live = st.items.find((x) => x.id === it.id) || it;
@@ -326,7 +351,9 @@ function ItemView({ st, it, occDate, onClose, onEdit, onToggleDone, onFolioPick,
       <div className="sh-head iv-head">
         <span className="iv-type" style={{ color: tn.ink, background: tn.tint }}><TypeShape type={it.type} only={it.onlyAlert} done={done} color={tn.c} size={11} />{t(typeK)}</span>
         <span className="row-c">
-          <button className="ib" aria-label={t('editItem')} onClick={onEdit}><UIcon n="edit" size={20} /></button>
+          <button className="ib" aria-label={t('editItem')} title={t('editItem')} onClick={onEdit}><UIcon n="edit" size={20} /></button>
+          {onDuplicate && <button className="ib" aria-label={t('duplicate')} title={t('duplicate')} onClick={onDuplicate}><UIcon n="copy" size={20} /></button>}
+          {onDelete && <button className="ib del" aria-label={t('del')} title={t('del')} onClick={onDelete}><UIcon n="trash" size={20} /></button>}
           <button className="ib" aria-label={t('close')} onClick={onClose}><UIcon n="x" /></button>
         </span>
       </div>
@@ -426,7 +453,7 @@ function ImportScreen({ st, drafts, origin, onClose, onConfirm, onPickCat }) {
   const [rows, setRows] = useState(() => drafts.map((d, i) => ({ ...d, k: i, on: !d.dup })));
   const upd = (k, p) => setRows((rs) => rs.map((r) => (r.k === k ? { ...r, ...p } : r)));
   const n = rows.filter((r) => r.on).length;
-  const originTxt = origin === 'link' ? t('fromLink') : origin === 'ics' ? t('fromIcs') : t('fromPaste');
+  const originTxt = origin === 'link' ? t('fromLink') : origin === 'ics' ? t('fromIcs') : origin === 'ai' ? t('fromAi') : t('fromPaste');
   return (
     <Screen title={t('toAdd')} onBack={onClose}>
       <p className="muted intro">{t('toAddTxt')}</p>

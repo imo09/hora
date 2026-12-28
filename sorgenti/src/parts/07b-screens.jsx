@@ -279,8 +279,8 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
 }
 
 /* ============ Sincronizzazione con Dropbox (cartella dell'app, file /hora.json) ============ */
-/* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). Vuota finché non viene fornita. */
-const DBX_KEY = '';
+/* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). L'indirizzo di ritorno è quello da cui si apre l'app. */
+const DBX_KEY = 'h1lvzz0diw860jt';
 const DBX = 'hora.dbx', UPD = 'hora.upd';
 const dbxGet = () => { try { return JSON.parse(localStorage.getItem(DBX)) || {}; } catch (e) { return {}; } };
 const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; try { localStorage.setItem(DBX, JSON.stringify(v)); } catch (e) { /* niente */ } return v; };
@@ -354,6 +354,8 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
   const known = PLACES.some((p) => p[0] === sun.name);
   const readFile = (e, cb) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result)); r.readAsText(f); };
   const th = st.settings.theme || 'auto';
+  /* codice per l'inserimento con l'IA: solo su questo dispositivo */
+  const [code, setCode] = useState(aiCode);
   return (
     <Screen title={t('settings')} onBack={onBack}>
       <SGroup icon="palette" title={t('sLook')}>
@@ -408,6 +410,9 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
         <button className="li" onClick={() => jRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impJson')}</span></button>
         <button className="li" onClick={() => iRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impIcs')}</span></button>
         <button className="li" onClick={onAi}><SIcon n="ai" /><span className="li-t col"><span>{t('aiImport')}</span><small>{t('aiShort')}</small></span><UIcon n="right" size={14} sw={2.4} color="var(--muted)" /></button>
+        <label className="li"><SIcon n="ai" /><span className="li-t col"><span>{t('aiCodeL')}</span><small>{t('aiCodeTxt')}</small></span>
+          <input className="li-in" type="password" autoComplete="off" value={code} aria-label={t('aiCodeL')} placeholder={t('aiCodePh')} onChange={(e) => { setCode(e.target.value); setAiCode(e.target.value.trim()); }} />
+        </label>
         <input ref={jRef} type="file" accept=".json,application/json" hidden onChange={(e) => readFile(e, onImportJson)} />
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>
