@@ -1,52 +1,65 @@
 # zenit 2.0 - Backlog
 
-Raccolta delle modifiche concordate dopo hora 1.9. Nessuna di queste è ancora nel codice.
+Raccolta delle modifiche concordate dopo hora 1.9.
 
-Stato: `deciso` = si può sviluppare, `da decidere` = manca una scelta, `da progettare` = serve un disegno prima.
+Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da decidere` = manca una scelta, `da progettare` = serve un disegno prima.
+
+## 0. Stato al passaggio di consegne
+
+1. Repository: `imo09/zenit` (prima `imo09/hora`). Sito: `https://zenit.nautargo.com` (CNAME già aggiornato su `main`).
+2. Ramo di lavoro: `claude/jolly-hamilton-zdxwhw`, allineato a `main`, senza pull request. Contiene tutto ciò che qui è segnato `fatto`. Il sito pubblicato è ancora la 1.9.
+3. Sul ramo l'app si chiama ancora hora (nome, colori, logo e splash vecchi), con `VERSION` 2.0. `npm test` passa per intero (11 gruppi, 30 test nuovi in `test/v20.test.mjs`).
+4. Prossimo passo: applicare l'identità zenit (sezioni 1 e 2), poi una sola pull request con tutto.
+5. Worker Cloudflare `zenit` attivo su `https://zenit.nautargo.workers.dev`, con chiave API inserita e provato dal vivo. Sorgente in `worker/worker.js`; variabile `MODEL` = `claude-haiku-5-5`; origini ammesse: `hora.nautargo.com`, `zenit.nautargo.com`, `localhost`.
 
 ## 1. Nome e identità
 
-1. `deciso` Nuovo nome: zenit (prima hora). Concetto: il sole che arriva al punto più alto.
-2. `deciso` Tema scuro: grafite, meno nero della prima proposta (fondo `#0F1115`, finestra `#181B21`, testo `#F2F0EA`, sole `#FF7A33`).
-3. `deciso` Tema chiaro: toni pastello (fondo `#EEF1F6`, finestra `#FCFBF9`, testo `#232936`, sole `#F47B45`; eventi azzurro `#D6E6F8`, albicocca `#FFE0CC`, lavanda `#E5DFF6`).
-4. `da decidere` Logo: cinque versioni nel mock (Arco, Scia, Sette soli, Gnomone, Monogramma). Niente linea d'orizzonte piatta sotto l'arco: dava l'effetto piatto con coperchio.
-5. `da decidere` Splash: animazione da rifinire sul logo scelto.
-6. Carattere: Sora.
+1. `deciso` Nuovo nome: zenit, sempre minuscolo. Concetto: il sole che arriva al punto più alto. Tono calmo, in famiglia con folio e sestante.
+2. `deciso` Logo "Punto alto 1": scritta minuscola in Outfit 300 con la t ridisegnata, alta quanto la z (tratto in cima, 4 a sinistra e 15 a destra dell'asta, piede curvo). Il punto della i è il sole, rialzato, con due cerchi sottili.
+3. `fatto` File del logo in `marchio/zenit/`, con le lettere già convertite in tracciati (nessun carattere da caricare): `logo-chiaro.svg`, `logo-scuro.svg`, `icona-chiaro.svg`, `icona-scuro.svg`, `icona-piccola-*.svg`, `splash.html`.
+4. Misure del logo (corpo 100, linea di base a y = 0): fascia delle lettere da 0 a -47; asta 7; sole in (167,9; -82,3) raggio 7,2, colore `#F2A541`; cerchi di raggio 15,2 e 24,2, tratto 1,6, opacità 0,40 e 0,18; riquadro `-30 -119.5 272.6 137.5`.
+5. `deciso` Icona dell'app: solo il sole con i due cerchi, centrato, su fondo `#FCFBF9` (chiaro) o `#181B21` (scuro). Sotto i 32 px un solo cerchio (file `icona-piccola-*`). Da rigenerare: `favicon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`.
+6. `deciso` Splash: compare un arco grigio intero sopra la scritta (ellisse di semiassi 187,9 e 49,4, da sinistra della z fino oltre la t); il sole lo percorre da sinistra e si ferma sopra la i; l'arco sparisce; solo dopo nascono i due cerchi, che restano. Riferimento funzionante: `marchio/zenit/splash.html` (6 secondi: arco 0,2 - 0,7 s, corsa 0,8 - 3,6 s, arco via entro 4,5 s, cerchi 4,5 - 6,0 s). Sotto la scritta resta "nautargo" e la versione. Con movimento ridotto: stato finale fermo.
+7. `deciso` Tema scuro: grafite, non nero (fondo `#0F1115`, finestra `#181B21`, righe `#2A2F38`, testo `#F2F0EA`, testo tenue `#A4A9B4`; eventi `#1E3246` / `#B4DBFF`, `#45291A` / `#FFC9A6`, `#2E2A45` / `#D4CCFF`).
+8. `deciso` Tema chiaro: pastello (fondo `#EEF1F6`, finestra `#FCFBF9`, righe `#E3E6EC`, testo `#232936`, testo tenue `#5F6878`; eventi azzurro `#D6E6F8` / `#1D3E5E`, albicocca `#FFE0CC` / `#7A3410`, lavanda `#E5DFF6` / `#3F3170`).
+9. `da decidere` Colore d'accento dell'interfaccia: l'ambra del logo `#F2A541` oppure l'arancio dei mock dei temi (`#F47B45` chiaro, `#FF7A33` scuro). Verificare il contrasto del testo sui pulsanti pieni.
+10. `da decidere` Carattere dell'interfaccia: resta Space Grotesk oppure passa a Outfit, come il logo.
 
 ## 2. Repository e dominio
 
-1. `in corso` Cambio di nome del repository e del sito.
-2. Da aggiornare al cambio: `CNAME`, `manifest.webmanifest`, `sw.js`, icone e favicon, titolo e testi con il nome, indirizzo di ritorno da folio (`#nota=`), link diretto `#aggiungi=`, prefisso del blocco di testo (`#zenit`, accettando ancora `#hora` e `#marea`).
-3. I dati restano legati all'indirizzo: prima del cambio esportare il backup (.json) dal vecchio indirizzo e ripristinarlo sul nuovo. Valutare la migrazione delle chiavi locali `hora.*`.
+1. `fatto` Cambio di nome del repository e `CNAME` sul nuovo dominio.
+2. `deciso` Da aggiornare con l'identità: `manifest.webmanifest` (nome, colori), `sw.js` (nome della cache), icone e favicon, titolo e testi con il nome (italiano e inglese), `README.md`, `VOCE.md`, indirizzo di ritorno da folio (`#nota=`), link diretto `#aggiungi=`, prefisso del blocco di testo (`#zenit`, accettando ancora `#hora` e `#marea`). Il Worker oggi risponde con `#hora`: cambiarlo insieme all'app.
+3. `da decidere` I dati restano legati all'indirizzo: quelli salvati dal browser su `hora.nautargo.com` non compaiono su `zenit.nautargo.com`. Servono un backup (.json) dal vecchio indirizzo, finché risponde, e il ripristino sul nuovo. Valutare la migrazione delle chiavi locali `hora.*`.
+4. folio: il ponte `https://folio.nautargo.com/ponte.html` e i collegamenti di ritorno usano l'indirizzo di hora; vanno aggiornati anche in folio.
 
 ## 3. Dropbox
 
-1. `deciso` App key: `h1lvzz0diw860jt`, da inserire in `DBX_KEY` (`src/parts/07b-screens.jsx`). Non serve il segreto (PKCE).
-2. Redirect URI: quello del nuovo dominio, da aggiungere nelle impostazioni dell'app Dropbox quando il dominio è attivo.
+1. `fatto` App key `h1lvzz0diw860jt` in `DBX_KEY` (`src/parts/07b-screens.jsx`). Il redirect URI deriva dall'indirizzo corrente.
+2. `da verificare` Redirect URI `https://zenit.nautargo.com/` nelle impostazioni dell'app Dropbox, poi prova di collegamento dal sito pubblicato.
 
 ## 4. Desktop e tablet
 
-1. `deciso` Vista iniziale: Settimana (7 giorni) al primo accesso su desktop; poi si riapre l'ultima vista usata, salvata sul dispositivo. Oggi la vista non viene salvata (`src/parts/08-app.jsx`, stato `days`).
-2. `deciso` Zoom verticale: un cursore nella seconda riga della barra, in alternativa a Ctrl + rotella con il puntatore sul calendario. Valore salvato sul dispositivo.
-3. `deciso` Nessun cursore orizzontale: per il numero di giorni bastano i selettori in alto.
-4. `deciso` Barra estesa: da 760 px il menu di Oggi diventa tasti separati (Filtro, Cerca, Vai a data, Oggi, frecce). Da 1.180 px anche Nuovo, Impostazioni e tema chiaro/scuro. Sul telefono resta com'è.
+1. `fatto` Vista iniziale Settimana al primo accesso su desktop (da 1.180 px); poi ultima vista salvata sul dispositivo.
+2. `fatto` Zoom verticale: cursore nella seconda riga della barra (da 760 px) e Ctrl + rotella sul calendario; valore salvato sul dispositivo. Nessun cursore orizzontale.
+3. `fatto` Barra estesa: da 760 px Filtro, Cerca, Vai a data, Oggi, frecce; da 1.180 px anche Nuovo, Impostazioni e tema chiaro/scuro.
 
 ## 5. Copia, incolla, elimina
 
-1. `deciso` Clic destro su un elemento: Copia, Duplica, Modifica, Elimina.
-2. `deciso` Clic destro su una cella vuota: Incolla qui (a quel giorno e ora), Nuovo.
-3. `deciso` Tastiera: Ctrl+C e Ctrl+V sull'elemento selezionato creano la copia nella stessa posizione, già selezionata per trascinarla. Canc elimina, Ctrl+Z annulla.
-4. `deciso` Riepilogo (clic sinistro o tocco): icone Duplica ed Elimina accanto alla matita.
-5. `deciso` Serie ripetute: all'eliminazione si sceglie tra "solo questo", "questo e i successivi", "tutta la serie". La copia di un'occorrenza è un evento singolo, senza la nota di folio.
+1. `fatto` Clic destro su un elemento (Copia, Duplica, Modifica, Elimina) e su una cella vuota (Incolla qui, Nuovo).
+2. `fatto` Ctrl+C, Ctrl+V, Canc, Ctrl+Z (un livello).
+3. `fatto` Duplica ed Elimina nel riepilogo, accanto alla matita.
+4. `fatto` Serie ripetute: "Solo questo", "Questo e i successivi", "Tutta la serie". La copia di un'occorrenza è un evento singolo, senza nota di folio.
+5. `da decidere` Ctrl+V quando il giorno dell'originale non è visibile: oggi incolla sul primo giorno visibile alla stessa ora; alternativa, sempre sulla data originale.
 
 ## 6. Inserimento con l'IA
 
-1. `deciso` Dall'interno dell'app: testo, voce o foto inviati a un Worker Cloudflare che chiama l'API di Claude e restituisce elementi strutturati; passano dalla stessa conferma dell'importazione. La chiave API sta solo nel Worker, come segreto.
-2. `deciso` Modello: Haiku o Sonnet, scelto con una variabile del Worker.
-3. `deciso` Nessun conflitto con Dropbox per l'uso dall'app: l'elemento confermato è una modifica locale come le altre.
-4. `da progettare` Dalla chat di Claude, scritta o vocale. Subito: Claude risponde con il link `#aggiungi=` e l'elemento si conferma con un tocco. Poi: connettore che scrive in una "casella in arrivo" su Dropbox, letta dal dispositivo che sta modificando.
-5. `da progettare` Da Gemini con "Ok Google" su Android: da verificare cosa permette oggi. Strada sicura: l'evento dettato finisce in un calendario Google dedicato e un Worker lo sposta nella casella in arrivo.
-6. `da progettare` Casella in arrivo: file separato nella cartella Dropbox dell'app, solo in aggiunta, così non tocca la regola "un solo dispositivo modifica".
+1. `fatto` Dall'app: "Interpreta con IA" nel modulo Nuovo manda il testo al Worker (`AI_URL`) e riceve un blocco di righe che passa dalla stessa conferma dell'importazione. Campo facoltativo "codice di accesso" nelle Impostazioni (segreto `ACCESS_CODE` del Worker, oggi non impostato).
+2. `fatto` Worker provato dal vivo: frase semplice, frase con tre elementi, richiesta di modifica (torna vuoto). Non ancora provato dal sito pubblicato.
+3. `deciso` Modello Haiku 5.5, sostituibile con Sonnet 5.6 dalla variabile `MODEL`.
+4. `da fare` Foto e locandine: il Worker accetta già un'immagine (`image: { type, data }`), manca il comando nell'app.
+5. `da progettare` Dalla chat di Claude, scritta o vocale. Subito: Claude risponde con il link `#aggiungi=` e l'elemento si conferma con un tocco. Poi: connettore che scrive in una "casella in arrivo" su Dropbox.
+6. `da progettare` Da Gemini con "Ok Google" su Android: da verificare cosa permette oggi. Strada sicura: l'evento dettato finisce in un calendario Google dedicato e un Worker lo sposta nella casella in arrivo.
+7. `da progettare` Casella in arrivo: file separato nella cartella Dropbox dell'app, solo in aggiunta, così non tocca la regola "un solo dispositivo modifica".
 
 ## 7. Trasferimento da Google Calendar
 
