@@ -12,9 +12,9 @@ assert.ok(/\.month:has\(\.m-list\)\{display:grid/.test(land)); ok('mese ed elenc
 assert.ok(/padding-left:env\(safe-area-inset-left\)/.test(html)); ok('margini per la tacca dello schermo');
 const seed = { v: 1, cats: [], alarmGroups: [], todos: {}, items: [], settings: { lang: 'it', splash: false, hourH: 48, ganttScale: 'week', recent: [], sun: { on: false } } };
 const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
-    w.localStorage.setItem('hora.v1', JSON.stringify(seed));
+    w.localStorage.setItem('zenit.v1', JSON.stringify(seed));
     Object.defineProperty(w, 'innerHeight', { value: 390, configurable: true });
     Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return 844; } });
     w.Element.prototype.getBoundingClientRect = function () { return { top: 0, left: 0, right: 844, bottom: 390, width: 844, height: 390, x: 0, y: 0 }; };

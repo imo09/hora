@@ -217,8 +217,7 @@ function Splash({ onDone }) {
   return (
     <div className={'splash' + (out ? ' out' : '')} onClick={go}>
       <div className="sp-mid">
-        <Mark size={128} anim dark={isDark()} />
-        <div className="sp-word">hora</div>
+        <Logo className="sp-logo" h={182} arc />
       </div>
       <div className="sp-foot">
         <span className="sp-tap"><UIcon n="tap" size={16} />{t('tapToEnter')}</span>

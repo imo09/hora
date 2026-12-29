@@ -17,12 +17,12 @@ const seed = { v: 1, cats: [{ id: 'l', name: 'Lavoro', icon: 'valigetta', color:
 const errors = [], opened = [], downloads = [];
 let width = 390;
 const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
     const RD = w.Date, FIX = new RD(2026, 10, 26, 10, 0).getTime();
     class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(FIX); } static now() { return FIX; } }
     w.Date = FD;
-    w.localStorage.setItem('hora.v1', JSON.stringify(seed));
+    w.localStorage.setItem('zenit.v1', JSON.stringify(seed));
     w.console.error = (...a) => errors.push(a.join(' '));
     w.open = (u) => { opened.push(u); return null; };
     w.URL.createObjectURL = () => 'blob:x';
@@ -37,14 +37,14 @@ const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const click = (el) => { assert.ok(el, 'elemento mancante'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
 const byText = (sel, txt) => $$(sel).find((e) => e.textContent.trim().includes(txt));
-const store = () => JSON.parse(w.localStorage.getItem('hora.v1'));
+const store = () => JSON.parse(w.localStorage.getItem('zenit.v1'));
 const type = (el, v) => { const set = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set; set.call(el, v); el.dispatchEvent(new w.Event('input', { bubbles: true })); };
 const enter = (el) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 let n = 0; const ok = (m) => { n++; console.log('  ok', m); };
 
 await wait(200);
 // marchio nuovo, senza ingranaggio
-assert.ok($('.logo svg .mk-sun'), 'marchio con il sole');
+assert.ok($('.logo svg .zl-sun'), 'marchio con il sole');
 assert.ok(!$('.logo-g'), 'niente ingranaggio sul marchio'); ok('marchio senza ingranaggio');
 // numero di settimana nella vista Giorno
 assert.equal($('.g-wk').textContent, 'S48'); ok('settimana 48 nella vista Giorno');
@@ -78,7 +78,7 @@ click(byText('.dp-grid button', '2026')); await wait(); click(byText('.dp-grid b
 click($$('.dp-grid button').find((b) => b.textContent === '1')); await wait();
 assert.ok($('.sheet .ex-sum').textContent.includes('Elementi: 3'), 'senza sveglie e senza il promemoria del 2025: ' + $('.sheet .ex-sum').textContent); ok('esportazione: tipi, categorie e data');
 click(byText('.sheet .btn', 'Esporta')); await wait();
-assert.ok(downloads.some((x) => typeof x === 'string' && x.startsWith('hora-parziale-')), downloads.join()); ok('esportazione parziale scaricata');
+assert.ok(downloads.some((x) => typeof x === 'string' && x.startsWith('zenit-parziale-')), downloads.join()); ok('esportazione parziale scaricata');
 click($('.screen button[aria-label="Indietro"]')); await wait();
 // settimane nel mese
 click($('.tabs button[aria-label="Mese"]')); await wait();

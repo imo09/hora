@@ -1,4 +1,4 @@
-/* hora 2.0 - calendario locale di nautargo
+/* zenit 2.0 - calendario locale di nautargo
    File unico React. Build: node build.mjs */
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -32,7 +32,7 @@ const STR = {
     toAdd: 'Da aggiungere', toAddTxt: 'Togli quelli che non vuoi, cambia categoria con un tocco, poi conferma.',
     fromLink: 'Origine: link', fromPaste: 'Origine: testo incollato', fromIcs: 'Origine: file .ics', nothingSaved: 'Niente viene salvato finché non confermi.',
     addN: 'Aggiungi {n}', added: '{n} elementi aggiunti', addedOne: 'Aggiunto', newTag: 'nuova', chosen: '{n} di {m} scelti', noneFound: 'Nessun elemento riconosciuto',
-    sCats: 'Categorie', sGantt: 'Gantt', sNotify: 'Avvisi', sNotifyTxt: 'Funzionano mentre hora è aperta.', sNotifyOn: 'Mostra gli avvisi',
+    sCats: 'Categorie', sGantt: 'Gantt', sNotify: 'Avvisi', sNotifyTxt: 'Funzionano mentre zenit è aperta.', sNotifyOn: 'Mostra gli avvisi',
     sData: 'Dati', expJson: 'Esporta backup (.json)', impJson: 'Ripristina backup', expIcs: 'Esporta calendario (.ics)', impIcs: 'Importa calendario (.ics o .zip di Google)',
     restoreQ: 'Ripristinare il backup?', restoreTxt: 'Sostituisce tutti gli elementi e le categorie attuali.', restored: 'Backup ripristinato', badFile: 'File non valido',
     sLang: 'Lingua', sInfo: 'Informazioni', localTxt: 'I dati restano su questo dispositivo.', micFallback: 'Usa il microfono della tastiera',
@@ -41,7 +41,7 @@ const STR = {
     alarm: 'Sveglia', alarms: 'Sveglie', toComplete: 'Da completare', toCompleteTxt: 'Spento: solo avviso, senza casella da spuntare.',
     from: 'Dal', to: 'Al', label: 'Etichetta', alarmDays: 'Ripeti', alarmOnce: 'Una volta: tocca i giorni per ripeterla',
     openAlarms: 'Apri le sveglie del telefono', alarmIos: "Su iPhone apri l'app Orologio",
-    alarmNote: 'Nella web app suona solo con hora aperta: per svegliarti imposta anche la sveglia del telefono.',
+    alarmNote: 'Nella web app suona solo con zenit aperta: per svegliarti imposta anche la sveglia del telefono.',
     filter: 'Filtro', types: 'Tipi', showAll: 'Mostra tutto', filterCatTxt: 'I nuovi elementi entrano nella prima categoria scelta.',
     sSun: 'Alba e tramonto', sSunOn: 'Mostra nel calendario', sSunTxt: 'Riga media del giorno o dei giorni che stai guardando.',
     place: 'Località', myPos: 'Usa la mia posizione', posHere: 'Posizione attuale', posFail: 'Posizione non disponibile',
@@ -55,13 +55,13 @@ const STR = {
     editHere: 'Modifiche da questo dispositivo', editTxt: 'Gli altri dispositivi collegati vedono soltanto, finché non prendono il controllo.', showTips: 'Mostra le sveglie suggerite',
     dateRange: 'Intervallo di date', rangeFrom: 'Dal giorno', rangeTo: 'Al giorno', searchHint: 'Cerca un testo, vai a una data o scegli un intervallo per vedere tutti gli elementi.', dbxSyncTxt: 'Allinea ai dati su Dropbox. Avviene da solo all\'apertura e ogni 5 minuti.',
     goDate: 'Vai a data', splashSub: 'ogni cosa a suo tempo', tapToEnter: 'Tocca lo schermo per entrare', copied: 'Copiato',
-    aiImport: 'Importa da un\'altra app', aiShort: 'Con l\'aiuto di un\'IA, ad esempio Claude', aiTxt: 'Per app e agende che non esportano in .ics: un\'IA converte i dati nel formato di hora.',
+    aiImport: 'Importa da un\'altra app', aiShort: 'Con l\'aiuto di un\'IA, ad esempio Claude', aiTxt: 'Per app e agende che non esportano in .ics: un\'IA converte i dati nel formato di zenit.',
     aiStep1: 'Esporta o copia i dati dall\'altra app: file, testo, anche una foto.', aiStep2: 'Dai all\'IA i dati insieme a queste istruzioni.', aiStep3: 'Incolla qui il blocco che ti restituisce, poi controlla e conferma.',
     copyMd: 'Copia istruzioni', downloadMd: 'Scarica .md', pasteHere: 'Incolla qui', readBlock: 'Leggi e controlla',
     /* 1.7 */
     version: 'versione {v}', wkShort: 'S', wkLong: 'Settimana {n}', todo: 'Da fare', todoEmpty: 'tocca per aggiungere', todoPh: 'Aggiungi una cosa da fare', todoMove: 'Sposta a domani i non fatti ({n})',
     folioNote: 'Nota in folio', folioTxt: 'Un Foglio di folio legato a questo elemento: se si ripete, vale per tutta la serie. Il Foglio resta in folio, nel Gruppo "hora".',
-    folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in hora', folioUsed: 'elementi legati: {n}',
+    folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in zenit', folioUsed: 'elementi legati: {n}',
     folioPaste: 'Collegamento copiato da folio', folioPasteTxt: 'In folio: menu del Foglio, Copia collegamento; poi incollalo qui.', folioBad: 'Non è un collegamento di folio.',
     folioLink: 'Collega', folioAdd: 'Aggiungi una nota in folio', folioAddTxt: 'Per appunti, liste e documenti legati a questo elemento o alla serie', folioUnlink: 'Scollega la nota',
     folioEdit: 'Modifica qui', folioSave: 'Salva in folio', folioSaved: 'Nota salvata in folio', folioFail: 'folio non ha salvato: aprila e riprova', folioRo: 'folio è in sola lettura su questo dispositivo',
@@ -70,8 +70,8 @@ const STR = {
     folioOff: 'Anteprima non aggiornata: folio non risponde da qui.', folioNoApp: 'folio non è ancora stata aperta su questo dispositivo.', folioLoading: 'Leggo la nota...',
     folioMod: 'Modificata in folio: {d}', folioMade: 'Foglio creato in folio', folioWill: 'Nuovo Foglio, creato al salvataggio', folioChoose: 'Crea o collega', image: 'immagine',
     folioOpen: 'Apri in folio', folioNone: 'Nessun elemento legato a questa nota',
-    export: 'Esporta', exportTxt: 'Tutto o una parte: tipi, categorie, periodo', exFormat: 'Formato', exJson: 'Backup hora (.json)', exIcs: 'Calendario (.ics)',
-    exJsonTxt: 'Si ripristina in hora. Un file parziale si aggiunge ai dati che ci sono, senza sostituirli.', exIcsTxt: 'Per Google Calendar, Calendario di Apple, Outlook. Senza categorie e senza da fare.',
+    export: 'Esporta', exportTxt: 'Tutto o una parte: tipi, categorie, periodo', exFormat: 'Formato', exJson: 'Backup zenit (.json)', exIcs: 'Calendario (.ics)',
+    exJsonTxt: 'Si ripristina in zenit. Un file parziale si aggiunge ai dati che ci sono, senza sostituirli.', exIcsTxt: 'Per Google Calendar, Calendario di Apple, Outlook. Senza categorie e senza da fare.',
     exWhat: 'Cosa', exPeriod: 'Periodo', exAlways: 'Sempre', exFrom: 'Da una data in poi', exFromD: 'Dal {d}', exItems: 'Elementi: {n}', exTodos: 'giorni con da fare: {n}', exCats: 'categorie: {n}', exGo: 'Esporta',
     mergeQ: 'Aggiungere questi elementi?', mergeTxt: 'È un\'esportazione parziale: {n} elementi si aggiungono a quelli che hai (gli stessi elementi vengono aggiornati) e niente viene tolto.',
     dayPanel: 'Giorno scelto', nextDays: 'Prossimi giorni',
@@ -116,7 +116,7 @@ const STR = {
     toAdd: 'To add', toAddTxt: 'Remove what you do not want, change category with a tap, then confirm.',
     fromLink: 'Source: link', fromPaste: 'Source: pasted text', fromIcs: 'Source: .ics file', nothingSaved: 'Nothing is saved until you confirm.',
     addN: 'Add {n}', added: '{n} items added', addedOne: 'Added', newTag: 'new', chosen: '{n} of {m} selected', noneFound: 'No items recognised',
-    sCats: 'Categories', sGantt: 'Timeline', sNotify: 'Alerts', sNotifyTxt: 'They work while hora is open.', sNotifyOn: 'Show alerts',
+    sCats: 'Categories', sGantt: 'Timeline', sNotify: 'Alerts', sNotifyTxt: 'They work while zenit is open.', sNotifyOn: 'Show alerts',
     sData: 'Data', expJson: 'Export backup (.json)', impJson: 'Restore backup', expIcs: 'Export calendar (.ics)', impIcs: 'Import calendar (.ics or Google .zip)',
     restoreQ: 'Restore the backup?', restoreTxt: 'It replaces all current items and categories.', restored: 'Backup restored', badFile: 'Invalid file',
     sLang: 'Language', sInfo: 'About', localTxt: 'Your data stays on this device.', micFallback: 'Use the keyboard microphone',
@@ -125,7 +125,7 @@ const STR = {
     alarm: 'Alarm', alarms: 'Alarms', toComplete: 'To complete', toCompleteTxt: 'Off: just an alert, no checkbox.',
     from: 'From', to: 'To', label: 'Label', alarmDays: 'Repeat', alarmOnce: 'Once: tap the days to repeat it',
     openAlarms: 'Open the phone alarms', alarmIos: 'On iPhone open the Clock app',
-    alarmNote: 'In the web app it rings only while hora is open: to wake up, also set the phone alarm.',
+    alarmNote: 'In the web app it rings only while zenit is open: to wake up, also set the phone alarm.',
     filter: 'Filter', types: 'Types', showAll: 'Show all', filterCatTxt: 'New items go into the first chosen category.',
     sSun: 'Sunrise and sunset', sSunOn: 'Show in the calendar', sSunTxt: 'Average line for the day or days you are viewing.',
     place: 'Place', myPos: 'Use my location', posHere: 'Current location', posFail: 'Location unavailable',
@@ -139,13 +139,13 @@ const STR = {
     editHere: 'Editing from this device', editTxt: 'Other connected devices can only view, until they take over.', showTips: 'Show suggested alarms',
     dateRange: 'Date range', rangeFrom: 'From', rangeTo: 'To', searchHint: 'Search text, go to a date or pick a range to see all items.', dbxSyncTxt: 'Aligns with the data on Dropbox. Happens on opening and every 5 minutes.',
     goDate: 'Go to date', splashSub: 'everything in its time', tapToEnter: 'Tap the screen to enter', copied: 'Copied',
-    aiImport: 'Import from another app', aiShort: 'With the help of an AI, e.g. Claude', aiTxt: 'For apps and planners without .ics export: an AI converts the data into hora\'s format.',
+    aiImport: 'Import from another app', aiShort: 'With the help of an AI, e.g. Claude', aiTxt: 'For apps and planners without .ics export: an AI converts the data into zenit\'s format.',
     aiStep1: 'Export or copy the data from the other app: file, text, even a photo.', aiStep2: 'Give the AI the data together with these instructions.', aiStep3: 'Paste here the block it returns, then check and confirm.',
     copyMd: 'Copy instructions', downloadMd: 'Download .md', pasteHere: 'Paste here', readBlock: 'Read and check',
     /* 1.7 */
     version: 'version {v}', wkShort: 'W', wkLong: 'Week {n}', todo: 'To do', todoEmpty: 'tap to add', todoPh: 'Add something to do', todoMove: 'Move the open ones to tomorrow ({n})',
     folioNote: 'Note in folio', folioTxt: 'A folio Page linked to this item: if it repeats, it is for the whole series. The Page stays in folio, in the "hora" Group.',
-    folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in hora', folioUsed: 'linked items: {n}',
+    folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in zenit', folioUsed: 'linked items: {n}',
     folioPaste: 'Link copied from folio', folioPasteTxt: 'In folio: Page menu, Copy link; then paste it here.', folioBad: 'This is not a folio link.',
     folioLink: 'Link', folioAdd: 'Add a note in folio', folioAddTxt: 'For notes, lists and documents about this item or the series', folioUnlink: 'Unlink the note',
     folioEdit: 'Edit here', folioSave: 'Save to folio', folioSaved: 'Note saved to folio', folioFail: 'folio did not save: open it and try again', folioRo: 'folio is read-only on this device',
@@ -154,8 +154,8 @@ const STR = {
     folioOff: 'Preview not updated: folio does not answer from here.', folioNoApp: 'folio has not been opened on this device yet.', folioLoading: 'Reading the note...',
     folioMod: 'Edited in folio: {d}', folioMade: 'Page created in folio', folioWill: 'New Page, created on save', folioChoose: 'Create or link', image: 'image',
     folioOpen: 'Open in folio', folioNone: 'No item is linked to this note',
-    export: 'Export', exportTxt: 'All or part: types, categories, period', exFormat: 'Format', exJson: 'hora backup (.json)', exIcs: 'Calendar (.ics)',
-    exJsonTxt: 'Restores in hora. A partial file is added to your data, without replacing it.', exIcsTxt: 'For Google Calendar, Apple Calendar, Outlook. No categories and no to-dos.',
+    export: 'Export', exportTxt: 'All or part: types, categories, period', exFormat: 'Format', exJson: 'zenit backup (.json)', exIcs: 'Calendar (.ics)',
+    exJsonTxt: 'Restores in zenit. A partial file is added to your data, without replacing it.', exIcsTxt: 'For Google Calendar, Apple Calendar, Outlook. No categories and no to-dos.',
     exWhat: 'What', exPeriod: 'Period', exAlways: 'All time', exFrom: 'From a date on', exFromD: 'From {d}', exItems: 'Items: {n}', exTodos: 'days with to-dos: {n}', exCats: 'categories: {n}', exGo: 'Export',
     mergeQ: 'Add these items?', mergeTxt: 'This is a partial export: {n} items are added to yours (the same items are updated) and nothing is removed.',
     dayPanel: 'Selected day', nextDays: 'Next days',
@@ -262,9 +262,9 @@ let THEME = 'light';
 export const setTheme = (th) => { THEME = th === 'dark' ? 'dark' : 'light'; };
 export const isDark = () => THEME === 'dark';
 export const tones = (hex) => (THEME === 'dark'
-  ? { c: mix(hex, '#FFFFFF', 0.12), tint: mix(hex, '#16232B', 0.7), ink: mix(hex, '#FFFFFF', 0.55) }
-  : { c: hex, tint: mix(hex, '#FFFFFF', 0.82), ink: mix(hex, '#0E1D2A', 0.45) });
-export const noneTone = () => (THEME === 'dark' ? { c: '#7F8D96', tint: '#23313A', ink: '#C3CDD2' } : { c: '#8A979F', tint: '#E8ECEE', ink: '#3C4952' });
+  ? { c: mix(hex, '#FFFFFF', 0.12), tint: mix(hex, '#181B21', 0.7), ink: mix(hex, '#FFFFFF', 0.55) }
+  : { c: hex, tint: mix(hex, '#FFFFFF', 0.82), ink: mix(hex, '#232936', 0.45) });
+export const noneTone = () => (THEME === 'dark' ? { c: '#858C99', tint: '#262B33', ink: '#C9CDD5' } : { c: '#8A92A0', tint: '#E8EBF0', ink: '#3F4756' });
 export const colorHex = (id) => PAL[id] || PAL.verderame;
 
 /* ============ Icone (tratto, griglia 24) ============ */
@@ -373,14 +373,33 @@ export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   return <svg {...common}><path d={UI[n]} /></svg>;
 }
 
-/* Marchio: la settimana, sette giorni come colonne; oggi pieno, con il punto ottone sopra */
-const MK_H = [14, 20, 16, 24, 18, 12, 10];
-export function Mark({ size = 26, dark = false, anim = false }) {
-  const c = dark ? '#54B7A9' : '#2F9184', sun = dark ? '#E0B063' : '#C99A4E';
+/* Marchio zenit: scritta in tracciati (Outfit 300, t ridisegnata); il punto della i è il sole, con due cerchi */
+export const SUN = '#F2A541';
+const ZL = 'M3 -3.9 32.6 -43.2H41L11.3 -3.9ZM3 0V-3.9L9.1 -6.4H40.4V0ZM4.7 -40.7V-47H41V-43.2L34.4 -40.7Z M74 1Q66.9 1 61.3 -2.2Q55.7 -5.4 52.5 -11Q49.2 -16.6 49.2 -23.6Q49.2 -30.5 52.4 -36Q55.6 -41.6 61.1 -44.8Q66.6 -48 73.4 -48Q79.8 -48 84.8 -45.1Q89.7 -42.2 92.5 -37Q95.4 -31.9 95.4 -25.2Q95.4 -24.4 95.2 -23.4Q95.2 -22.3 94.9 -20.9H54.2V-26.9H91.1L88.6 -24.7Q88.7 -29.9 86.8 -33.6Q85 -37.4 81.5 -39.4Q78.1 -41.5 73.2 -41.5Q68.1 -41.5 64.3 -39.3Q60.5 -37.1 58.3 -33.1Q56.2 -29.2 56.2 -23.8Q56.2 -18.4 58.4 -14.2Q60.7 -10.2 64.7 -7.9Q68.8 -5.6 74.1 -5.6Q78.3 -5.6 82 -7.2Q85.6 -8.7 88.1 -11.8L92.6 -7.2Q89.3 -3.2 84.4 -1.1Q79.6 1 74 1Z M142.3 0V-27.6Q142.3 -33.8 138.6 -37.6Q134.9 -41.5 129 -41.5Q124.9 -41.5 121.8 -39.7Q118.7 -37.9 116.9 -34.8Q115.1 -31.7 115.1 -27.7L111.9 -29.5Q111.9 -34.8 114.4 -39Q116.8 -43.2 121.1 -45.6Q125.4 -48 130.9 -48Q136.3 -48 140.5 -45.4Q144.7 -42.8 147 -38.4Q149.3 -34 149.3 -28.8V0ZM108 0V-47H115.1V0Z M164.5 0V-47H171.6V0Z';
+const ZL_BOX = { full: '-30 -119.5 272.6 137.5', tight: '-2 -101 216 104.5' };
+/* Mark: solo il sole. Sotto i 32 px un cerchio solo, più marcato */
+export function Mark({ size = 26, className }) {
+  const small = size < 32;
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={anim ? 'mk' : undefined}>
-      {MK_H.map((h, i) => <rect key={i} className="mk-b" style={anim ? { animationDelay: (0.1 + i * 0.09).toFixed(2) + 's' } : undefined} x={7.2 + i * 5} y={41 - h} width="3.6" height={h} rx="1.8" fill={c} fillOpacity={i === 3 ? 1 : 0.5} />)}
-      <circle className="mk-sun" cx="24" cy="11" r="3.4" fill={sun} />
+    <svg width={size} height={size} viewBox={small ? '-24.64 -24.64 49.28 49.28' : '-30 -30 60 60'} aria-hidden="true" className={'zl zl-m' + (className ? ' ' + className : '')}>
+      {small ? <circle r="19" fill="none" stroke={SUN} strokeWidth="2" opacity=".4" />
+        : <g fill="none" stroke={SUN} strokeWidth="1.6"><circle r="15.2" opacity=".4" /><circle r="24.2" opacity=".18" /></g>}
+      <circle r={small ? 9 : 7.2} fill={SUN} />
+    </svg>
+  );
+}
+/* Logo: h = altezza in px. tight = un solo cerchio e margini stretti (barra in alto); arc = l'arco dello splash */
+export function Logo({ h = 36, tight = false, arc = false, className }) {
+  const vb = tight ? ZL_BOX.tight : ZL_BOX.full, [, , bw, bh] = vb.split(' ').map(Number);
+  return (
+    <svg height={h} width={Math.round((h * bw / bh) * 10) / 10} viewBox={vb} role="img" aria-label="zenit" className={'zl zl-w' + (className ? ' ' + className : '')}>
+      {arc && <path className="zl-arc" d="M-20 -32.9A187.9 49.4 0 0 1 226.6 -79.8" fill="none" strokeWidth="2" strokeLinecap="round" />}
+      <path d={ZL} fill="currentColor" />
+      <path d="M183.1 -47H209.1V-40.6H183.1Z" fill="currentColor" />
+      <path d="M190.6 -47V-12.5A9 9 0 0 0 199.6 -3.5H210.6" fill="none" stroke="currentColor" strokeWidth="7" />
+      <circle className="zl-r zl-r1" cx="167.9" cy="-82.3" r="15.2" fill="none" stroke={SUN} strokeWidth={tight ? 2.2 : 1.6} opacity=".4" />
+      {!tight && <circle className="zl-r zl-r2" cx="167.9" cy="-82.3" r="24.2" fill="none" stroke={SUN} strokeWidth="1.6" opacity=".18" />}
+      <circle className="zl-sun" cx="167.9" cy="-82.3" r="7.2" fill={SUN} />
     </svg>
   );
 }
@@ -425,10 +444,12 @@ export const PLACES = [
 ];
 export const DEFAULT_SUN = { on: true, name: 'Roma', lat: 41.9, lon: 12.5 };
 
-/* dati: chiave di hora, con ripresa automatica dei dati di marea sullo stesso indirizzo */
-const KEY = 'hora.v1', OLD_KEY = 'marea.v1';
+/* chiavi locali: zenit.*; sullo stesso indirizzo si riprendono da sole quelle di hora (e i dati di marea) */
+export const lsGet = (k) => { try { const v = localStorage.getItem('zenit.' + k); return v != null ? v : localStorage.getItem('hora.' + k); } catch (e) { return null; } };
+export const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem('zenit.' + k); else localStorage.setItem('zenit.' + k, v); return true; } catch (e) { return false; } };
+const KEY = 'zenit.v1', OLD_KEYS = ['hora.v1', 'marea.v1'];
 export function loadState() {
-  try { const s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (!s) return null; const o = JSON.parse(s); return o && o.items && o.cats ? o : null; } catch (e) { return null; }
+  try { const s = [KEY, ...OLD_KEYS].map((k) => localStorage.getItem(k)).find(Boolean); if (!s) return null; const o = JSON.parse(s); return o && o.items && o.cats ? o : null; } catch (e) { return null; }
 }
 export function saveState(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; } }
 
@@ -549,24 +570,22 @@ export function copyOcc(it, d, at) {
 }
 
 /* ============ Ultima vista, salvata sul dispositivo ============ */
-const VIEW_KEY = 'hora.view';
 export const WIDE_W = 760, DESK_W = 1180;
 /* vista di partenza: l'ultima usata; al primo accesso Settimana sugli schermi larghi, altrimenti Giorno */
 export function initialView(saved, vw) {
   if (saved && ['grid', 'month', 'gantt'].includes(saved.view)) return { view: saved.view, days: [1, 3, 5, 7].includes(saved.days) ? saved.days : 1 };
   return { view: 'grid', days: vw >= DESK_W ? 7 : 1 };
 }
-export function loadView() { try { return JSON.parse(localStorage.getItem(VIEW_KEY)); } catch (e) { return null; } }
-export function saveView(view, days) { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ view, days })); } catch (e) { /* niente */ } }
+export function loadView() { try { return JSON.parse(lsGet('view')); } catch (e) { return null; } }
+export function saveView(view, days) { lsSet('view', JSON.stringify({ view, days })); }
 /* giorno di partenza di una vista: 5 giorni da lunedì (nel fine settimana, la settimana che arriva) */
 export const anchorFor = (days, d, weekStart) => (days === 5 ? (wd(d) > 4 ? addDays(startOfWeek(d), 7) : startOfWeek(d)) : days === 7 && weekStart ? startOfWeek(d) : d);
 
-/* ============ Inserimento con l'IA: il testo va a un servizio che risponde con un blocco #hora ============ */
+/* ============ Inserimento con l'IA: il testo va a un servizio che risponde con un blocco #zenit ============ */
 export const AI_URL = 'https://zenit.nautargo.workers.dev/interpreta';
-const AI_KEY = 'hora.ai';
 /* codice di accesso al servizio: resta su questo dispositivo, fuori dai dati sincronizzati e dai backup */
-export const aiCode = () => { try { return localStorage.getItem(AI_KEY) || ''; } catch (e) { return ''; } };
-export const setAiCode = (v) => { try { if (v) localStorage.setItem(AI_KEY, v); else localStorage.removeItem(AI_KEY); } catch (e) { /* niente */ } };
+export const aiCode = () => { return lsGet('ai') || ''; };
+export const setAiCode = (v) => { lsSet('ai', v || null); };
 export function aiPayload(text, cats, lang = 'it', today = todayStr()) {
   const tree = cats.filter((c) => !c.parent).sort(byOrder).flatMap((c) => [c, ...cats.filter((x) => x.parent === c.id).sort(byOrder)]);
   return { text, today, weekday: (WD_LONG[lang] || WD_LONG.it)[wd(today)], categories: tree.map((c) => (c.parent ? `${catOf(cats, c.parent).name} › ${c.name}` : c.name)), lang: STR[lang] ? lang : 'it' };
@@ -956,7 +975,7 @@ export const voiceSave = (s) => { const m = s.match(/^(.*?)[\s,.]+(?:salva|confe
 export function looksLikeBlock(text) {
   const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (!lines.length) return false;
-  if (/^#(hora|marea)/i.test(lines[0])) return true;
+  if (/^#(zenit|hora|marea)/i.test(lines[0])) return true;
   return lines.filter((l) => l.includes('|')).length >= 2;
 }
 const LINE_DT = /^(\d{4})-(\d{2})-(\d{2})|^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/;
@@ -1041,10 +1060,10 @@ const icsDT = (s, m) => `${icsDate(s)}T${pad(Math.floor(m / 60) % 24)}${pad(m % 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const FREQ = { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' };
 export function toICS(items, cats) {
-  const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nautargo//hora ' + VERSION + '//IT', 'CALSCALE:GREGORIAN'];
+  const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nautargo//zenit ' + VERSION + '//IT', 'CALSCALE:GREGORIAN'];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   for (const it of items) {
-    L2.push('BEGIN:VEVENT', `UID:${it.icsUid || it.id + '@hora.nautargo.com'}`, `DTSTAMP:${stamp}`, `SUMMARY:${icsEsc(it.title)}`);
+    L2.push('BEGIN:VEVENT', `UID:${it.icsUid || it.id + '@zenit.nautargo.com'}`, `DTSTAMP:${stamp}`, `SUMMARY:${icsEsc(it.title)}`);
     if (it.start == null) {
       L2.push(`DTSTART;VALUE=DATE:${icsDate(it.date)}`, `DTEND;VALUE=DATE:${icsDate(addDays(it.endDate || it.date, 1))}`);
     } else if (isTimedMulti(it)) {
@@ -1067,8 +1086,8 @@ export function toICS(items, cats) {
     if (it.link) L2.push(`URL:${icsEsc(it.link)}`);
     if (it.notes) L2.push(`DESCRIPTION:${icsEsc(it.notes)}`);
     if (it.cat) L2.push(`CATEGORIES:${icsEsc(catLabel(cats, it.cat))}`);
-    if (it.type !== 'evento') L2.push('X-HORA-TYPE:' + it.type);
-    if (it.onlyAlert) L2.push('X-HORA-ONLYALERT:1');
+    if (it.type !== 'evento') L2.push('X-ZENIT-TYPE:' + it.type);
+    if (it.onlyAlert) L2.push('X-ZENIT-ONLYALERT:1');
     if (it.alert != null) L2.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(it.title)}`, `TRIGGER:-PT${it.alert}M`, 'END:VALARM');
     L2.push('END:VEVENT');
   }
@@ -1124,14 +1143,14 @@ export function parseICS(text, calFallback = '') {
     const s = c.DTSTART && icsWhen(c.DTSTART.v, c.DTSTART.p);
     if (!s || !c.SUMMARY) continue;
     const cancelled = c.STATUS && /CANCELLED/i.test(c.STATUS.v);
-    const kind = ((c['X-HORA-TYPE'] || c['X-MAREA-TYPE'] || {}).v || '').toLowerCase();
+    const kind = ((c['X-ZENIT-TYPE'] || c['X-HORA-TYPE'] || c['X-MAREA-TYPE'] || {}).v || '').toLowerCase();
     const type = /promemoria/.test(kind) ? 'promemoria' : /sveglia/.test(kind) ? 'sveglia' : 'evento';
     const d = {
       type, title: icsUnesc(c.SUMMARY.v), date: s.date, endDate: null, start: s.min, end: null, alert: c.alarm ?? null, repeat: { ...NO_REPEAT },
       address: icsUnesc(c.LOCATION && c.LOCATION.v), link: icsUnesc(c.URL && c.URL.v), notes: icsUnesc(c.DESCRIPTION && c.DESCRIPTION.v),
       catPath: type === 'sveglia' ? '' : c.CATEGORIES ? icsUnesc(c.CATEGORIES.v).split(',')[0] : calCat, icsUid: c.UID ? c.UID.v : null
     };
-    if (c['X-HORA-ONLYALERT']) d.onlyAlert = true;
+    if (c['X-ZENIT-ONLYALERT'] || c['X-HORA-ONLYALERT']) d.onlyAlert = true;
     let e = c.DTEND && icsWhen(c.DTEND.v, c.DTEND.p);
     if (!e && c.DURATION && s.min != null) { const m = durMin(c.DURATION.v); if (m != null) { const tot = s.min + m; e = { date: addDays(s.date, Math.floor(tot / 1440)), min: tot % 1440 }; } }
     if (e) {
@@ -1503,8 +1522,7 @@ function Splash({ onDone }) {
   return (
     <div className={'splash' + (out ? ' out' : '')} onClick={go}>
       <div className="sp-mid">
-        <Mark size={128} anim dark={isDark()} />
-        <div className="sp-word">hora</div>
+        <Logo className="sp-logo" h={182} arc />
       </div>
       <div className="sp-foot">
         <span className="sp-tap"><UIcon n="tap" size={16} />{t('tapToEnter')}</span>
@@ -1539,8 +1557,8 @@ function layoutDay(list) {
   return out;
 }
 const gridBg = (h) => h >= 96
-  ? { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px), linear-gradient(to bottom, #EEF0EE 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
-  : { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
+  ? { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line2) 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
+  : { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
 
 /* r: fascia libera a destra (px) per poter toccare e creare anche accanto agli elementi */
 const laneBox = (lane, nl, span, r = 0) => (r
@@ -2434,8 +2452,8 @@ function GanttCatsSheet({ st, onClose, onSetCats, onSetting }) {
   }));
   const box = (state) => (
     <span className={'cb' + (state ? ' on' : '')}>
-      {state === 'mixed' ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 6h6" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></svg>
-        : state ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
+      {state === 'mixed' ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 6h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        : state ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
     </span>
   );
   return (
@@ -2704,7 +2722,7 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
             </label>
             <div className="fl"><FL i="bell">{t('active')}</FL><Switch on={!f.off} label={t('active')} onChange={(v) => set('off', !v)} /></div>
             {!aDays.length && <label className="fl"><FL i="cal">{t('dateL')}</FL><input type="date" value={f.date || ''} onChange={(e) => setStartDate(e.target.value)} /></label>}
-            {IS_ANDROID && <a className="lnk" href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end"><TypeShape type="sveglia" color="var(--tealInk)" size={15} />{t('openAlarms')}</a>}
+            {IS_ANDROID && <a className="lnk" href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end"><TypeShape type="sveglia" color="var(--accInk)" size={15} />{t('openAlarms')}</a>}
             {IS_IOS && <p className="muted sm-p pt8">{t('alarmIos')}</p>}
             <p className="muted sm-p pt8">{t('alarmNote')}</p>
           </div>
@@ -2867,7 +2885,7 @@ function CatPicker({ st, current, onPick, onClose, onManage, onCreate }) {
     <button key={c.id} className={'li' + (sub ? ' sub' : '') + (current === c.id ? ' cur' : '')} onClick={() => pick(c.id)}>
       {sub ? <span className="dot" style={{ background: catTone(st.cats, c.id).c }} /> : <CatTile cats={st.cats} id={c.id} size={28} />}
       <span className={'li-t' + (sub ? '' : ' b')}>{c.name}</span>
-      {current === c.id && <UIcon n="check" size={18} color="var(--tealInk)" sw={2.4} />}
+      {current === c.id && <UIcon n="check" size={18} color="var(--accInk)" sw={2.4} />}
     </button>
   );
   return (
@@ -2912,7 +2930,7 @@ function CatPicker({ st, current, onPick, onClose, onManage, onCreate }) {
           })}
           <button className={'li' + (!current ? ' cur' : '')} onClick={() => pick(null)}>
             <span className="tile none dashed" style={{ width: 28, height: 28 }} /><span className="li-t muted">{t('unassigned')}</span>
-            {!current && <UIcon n="check" size={18} color="var(--tealInk)" sw={2.4} />}
+            {!current && <UIcon n="check" size={18} color="var(--accInk)" sw={2.4} />}
           </button>
         </div>
         <button className="lnk center" onClick={onManage}><Icon name="tag" size={16} sw={2} />{t('manageCats')}</button>
@@ -2941,7 +2959,7 @@ function ImportScreen({ st, drafts, origin, onClose, onConfirm, onPickCat }) {
           return (
             <div key={r.k} className={'imp' + (r.on ? '' : ' off')}>
               <button className={'cb' + (r.on ? ' on' : '')} role="checkbox" aria-checked={r.on} aria-label={r.title} onClick={() => upd(r.k, { on: !r.on })}>
-                {r.on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                {r.on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </button>
               <div className="imp-t">
                 <span className="row-c gap6"><TypeShape type={r.type} only={r.onlyAlert} color={tn.c} size={11} /><b>{r.title}</b></span>
@@ -3100,7 +3118,7 @@ function CatsScreen({ st, onBack, onEdit, onNew, onSetCats }) {
         {drag && drag.ind != null && <div className="drop-ind" style={{ top: drag.ind - 1 }} />}
       </div>
       <div className="unas"><span>{t('unassigned')}</span><span className="num">{unassigned}</span></div>
-      <div className="pad-x"><button className="btn wide" onClick={onNew}><UIcon n="plus" size={18} color="var(--tealInk)" />{t('newCat')}</button></div>
+      <div className="pad-x"><button className="btn wide" onClick={onNew}><UIcon n="plus" size={18} color="var(--accInk)" />{t('newCat')}</button></div>
     </Screen>
   );
 }
@@ -3187,16 +3205,16 @@ function CatEdit({ st, catId, parentId, onBack, onSave, onDelete, onOpenSub, onA
 
 
 /* ============ Importare da un'altra app con l'IA ============ */
-const AI_GUIDE = `# Istruzioni per l'IA: dati di calendario verso hora
+const AI_GUIDE = `# Istruzioni per l'IA: dati di calendario verso zenit
 
-Converti i dati che ti allego (export di un'altra app, testo copiato, foglio, foto di un'agenda) in un blocco di testo che hora sa leggere. Rispondi solo con il blocco, dentro un unico riquadro di codice, senza commenti.
+Converti i dati che ti allego (export di un'altra app, testo copiato, foglio, foto di un'agenda) in un blocco di testo che zenit sa leggere. Rispondi solo con il blocco, dentro un unico riquadro di codice, senza commenti.
 
 ## Formato
 
-Prima riga: \`#hora\`. Poi una riga per ogni elemento, campi separati da \` | \`:
+Prima riga: \`#zenit\`. Poi una riga per ogni elemento, campi separati da \` | \`:
 
 \`\`\`
-#hora
+#zenit
 13/10 07:00-07:45 | Corsa | evento | Personale | ripete mar gio sab
 14/10 18:30 | Spesa | promemoria | Casa | avviso 30 minuti
 23/10-25/10 | Lisbona | evento | Personale › Viaggio Lisbona | link: https://...
@@ -3222,13 +3240,13 @@ Prima riga: \`#hora\`. Poi una riga per ogni elemento, campi separati da \` | \`
 
 ## Dopo
 
-Copia il blocco e incollalo in hora: Impostazioni > Dati > Importa da un'altra app (riquadro "Incolla qui"), oppure nel campo "Scrivi o detta" del Nuovo. hora mostra l'elenco "Da aggiungere": controlla e conferma.
+Copia il blocco e incollalo in zenit: Impostazioni > Dati > Importa da un'altra app (riquadro "Incolla qui"), oppure nel campo "Scrivi o detta" del Nuovo. zenit mostra l'elenco "Da aggiungere": controlla e conferma.
 `;
 function AiImportScreen({ onBack, onRead, toast }) {
   const [txt, setTxt] = useState('');
   const copy = async () => {
     try { await navigator.clipboard.writeText(AI_GUIDE); toast(t('copied')); }
-    catch (e) { download('hora-istruzioni-ia.md', AI_GUIDE, 'text/markdown'); }
+    catch (e) { download('zenit-istruzioni-ia.md', AI_GUIDE, 'text/markdown'); }
   };
   return (
     <Screen title={t('aiImport')} onBack={onBack}>
@@ -3238,12 +3256,12 @@ function AiImportScreen({ onBack, onRead, toast }) {
         <div className="step"><b>2</b><span>{t('aiStep2')}</span></div>
         <div className="row-c gap8 pad-x">
           <button className="btn grow" onClick={copy}><UIcon n="copy" size={18} />{t('copyMd')}</button>
-          <button className="btn grow" onClick={() => download('hora-istruzioni-ia.md', AI_GUIDE, 'text/markdown')}><UIcon n="download" size={18} />{t('downloadMd')}</button>
+          <button className="btn grow" onClick={() => download('zenit-istruzioni-ia.md', AI_GUIDE, 'text/markdown')}><UIcon n="download" size={18} />{t('downloadMd')}</button>
         </div>
         <div className="step"><b>3</b><span>{t('aiStep3')}</span></div>
       </div>
       <div className="pad-x">
-        <textarea className="paste" rows={7} value={txt} placeholder={'#hora\n13/10 07:00 | ...'} aria-label={t('pasteHere')} onChange={(e) => setTxt(e.target.value)} />
+        <textarea className="paste" rows={7} value={txt} placeholder={'#zenit\n13/10 07:00 | ...'} aria-label={t('pasteHere')} onChange={(e) => setTxt(e.target.value)} />
         <button className="btn pri wide" disabled={!txt.trim()} onClick={() => onRead(txt)}>{t('readBlock')}</button>
       </div>
     </Screen>
@@ -3444,7 +3462,7 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
           {groups.map(groupCard)}
           {groupCard(null)}
           {!alarms.length && !groups.length && <p className="muted pad">{t('noAlarms')}</p>}
-          <div className="pad-x"><button className="btn wide" onClick={addGroup}><UIcon n="plus" size={18} color="var(--tealInk)" />{t('newGroup')}</button></div>
+          <div className="pad-x"><button className="btn wide" onClick={addGroup}><UIcon n="plus" size={18} color="var(--accInk)" />{t('newGroup')}</button></div>
           {st.settings.alarmTips !== false && tpls.length > 0 && (
             <section className="al-tpl">
               <div className="al-gh"><h3>{t('suggested')}</h3><button className="lnk sm" onClick={() => onSetting({ alarmTips: false })}>{t('hideTips')}</button></div>
@@ -3465,16 +3483,16 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
   );
 }
 
-/* ============ Sincronizzazione con Dropbox (cartella dell'app, file /hora.json) ============ */
+/* ============ Sincronizzazione con Dropbox (cartella dell'app, file /zenit.json) ============ */
 /* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). L'indirizzo di ritorno è quello da cui si apre l'app. */
 const DBX_KEY = 'h1lvzz0diw860jt';
-const DBX = 'hora.dbx', UPD = 'hora.upd';
-const dbxGet = () => { try { return JSON.parse(localStorage.getItem(DBX)) || {}; } catch (e) { return {}; } };
-const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; try { localStorage.setItem(DBX, JSON.stringify(v)); } catch (e) { /* niente */ } return v; };
-const localUpd = () => { try { return +localStorage.getItem(UPD) || 0; } catch (e) { return 0; } };
-const setLocalUpd = (v) => { try { localStorage.setItem(UPD, String(v)); } catch (e) { /* niente */ } };
+
+const dbxGet = () => { try { return JSON.parse(lsGet('dbx')) || {}; } catch (e) { return {}; } };
+const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; lsSet('dbx', JSON.stringify(v)); return v; };
+const localUpd = () => { return +lsGet('upd') || 0; };
+const setLocalUpd = (v) => { lsSet('upd', String(v)); };
 /* dispositivo: identificativo locale e nome breve, per sapere chi sta modificando */
-const devId = () => { try { let v = localStorage.getItem('hora.dev'); if (!v) { v = uid() + uid(); localStorage.setItem('hora.dev', v); } return v; } catch (e) { return 'web'; } };
+const devId = () => { let v = lsGet('dev'); if (!v) { v = uid() + uid(); if (!lsSet('dev', v)) return 'web'; } return v; };
 const devName = () => { const u = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'web'; };
 const dbxLinked = () => !!(DBX_KEY && dbxGet().refresh);
 const redirectUri = () => location.origin + location.pathname;
@@ -3482,7 +3500,7 @@ const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replac
 async function dbxLink() {
   const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
-  sessionStorage.setItem('hora.dbx.v', v);
+  sessionStorage.setItem('zenit.dbx.v', v);
   location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id: DBX_KEY, response_type: 'code', code_challenge: ch, code_challenge_method: 'S256', redirect_uri: redirectUri(), token_access_type: 'offline' });
 }
 async function dbxToken(params) {
@@ -3496,9 +3514,9 @@ async function dbxFinish() {
   if (typeof location === 'undefined' || !DBX_KEY) return false;
   const code = new URLSearchParams(location.search).get('code');
   let v = null;
-  try { v = sessionStorage.getItem('hora.dbx.v'); } catch (e) { /* niente */ }
+  try { v = sessionStorage.getItem('zenit.dbx.v'); } catch (e) { /* niente */ }
   if (!code || !v) return false;
-  try { history.replaceState(null, '', location.pathname); sessionStorage.removeItem('hora.dbx.v'); } catch (e) { /* niente */ }
+  try { history.replaceState(null, '', location.pathname); sessionStorage.removeItem('zenit.dbx.v'); } catch (e) { /* niente */ }
   await dbxToken({ code, grant_type: 'authorization_code', redirect_uri: redirectUri(), code_verifier: v });
   return true;
 }
@@ -3510,19 +3528,19 @@ async function dbxAccess() {
 }
 async function dbxDown() {
   const a = await dbxAccess();
-  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Dropbox-API-Arg': JSON.stringify({ path: '/hora.json' }) } });
+  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Dropbox-API-Arg': JSON.stringify({ path: '/zenit.json' }) } });
   if (r.status === 409) return null;
   if (!r.ok) throw new Error('down');
   return r.json();
 }
 async function dbxUp(data) {
   const a = await dbxAccess();
-  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: '/hora.json', mode: 'overwrite', mute: true }) }, body: JSON.stringify(data) });
+  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: '/zenit.json', mode: 'overwrite', mute: true }) }, body: JSON.stringify(data) });
   if (!r.ok) throw new Error('up');
 }
 async function dbxUnlink() {
   try { const a = await dbxAccess(); await fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + a } }); } catch (e) { /* niente */ }
-  try { localStorage.removeItem(DBX); } catch (e) { /* niente */ }
+  lsSet('dbx', null); try { localStorage.removeItem('hora.dbx'); } catch (e) { /* niente */ }
 }
 
 /* ============ Impostazioni: elenco in alto, poi gruppi su un solo fondo tenue ============ */
@@ -3604,8 +3622,8 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>
       <div className="about">
-        <Mark size={36} dark={isDark()} />
-        <div><b className="wm">hora</b> {VERSION}</div>
+        <Logo h={64} />
+        <div>{t('version', { v: VERSION })}</div>
         <small>{t('splashSub')}</small>
         <small>{t('localTxt')}</small>
         <small><b>nautargo</b></small>
@@ -3616,7 +3634,7 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
 
 /* ============ 1.7: da fare del giorno, nota in folio, esportazione a scelta, pannello del giorno ============ */
 
-/* ---- Da fare: una lista semplice per giorno, che resta in hora ---- */
+/* ---- Da fare: una lista semplice per giorno, che resta in zenit ---- */
 function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
   const [txt, setTxt] = useState('');
   const [edit, setEdit] = useState(null);
@@ -3659,7 +3677,7 @@ function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
         </ul>
       )}
       <div className="td-add">
-        <UIcon n="plus" size={16} color="var(--tealInk)" />
+        <UIcon n="plus" size={16} color="var(--accInk)" />
         <input ref={inRef} value={txt} placeholder={t('todoPh')} aria-label={t('todoPh')} enterKeyHint="done" onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
         {txt.trim() && <button className="lnk" onClick={add}>{t('add')}</button>}
       </div>
@@ -3669,8 +3687,8 @@ function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
 }
 
 /* ---- Nota in folio: un Foglio legato a un evento, a una serie o a più eventi ---- */
-/* indirizzo di folio; per le prove in locale si può cambiare con localStorage 'hora.folio' */
-const FOLIO_URL = (() => { try { const v = localStorage.getItem('hora.folio'); if (v && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(v)) return v; } catch (e) { /* niente */ } return 'https://folio.nautargo.com/'; })();
+/* indirizzo di folio; per le prove in locale si può cambiare con la chiave locale 'zenit.folio' */
+const FOLIO_URL = (() => { try { const v = lsGet('folio'); if (v && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(v)) return v; } catch (e) { /* niente */ } return 'https://folio.nautargo.com/'; })();
 const FOLIO_ORIGIN = FOLIO_URL.replace(/\/$/, '');
 const folioWhen = (it, d) => (it ? whenText(it, d || it.date) + (it.repeat && it.repeat.f !== 'none' ? ', ' + repText(it.repeat) : '') : '');
 export function folioUrl(f, it, d) {
@@ -3679,7 +3697,7 @@ export function folioUrl(f, it, d) {
   return FOLIO_URL + '#hora?' + new URLSearchParams({ id: f.id, t: f.title || (it && it.title) || '', q: folioWhen(it, d) }).toString();
 }
 /* ponte con folio: una pagina di folio aperta in modo invisibile legge, crea e riscrive i Fogli.
-   Stesso dominio (nautargo.com): folio vede i propri dati anche dentro hora. Senza risposta, si apre folio. */
+   Stesso dominio (nautargo.com): folio vede i propri dati anche dentro zenit. Senza risposta, si apre folio. */
 const PONTE = { fr: null, ready: null, ok: false, n: 0, wait: new Map(), subs: new Set() };
 function ponte() {
   if (PONTE.ready) return PONTE.ready;
@@ -3727,7 +3745,7 @@ function mdLite(md, max = 12) {
     const l = raw.trimEnd();
     if (/^```/.test(l.trim())) { code = !code; continue; }
     if (!l.trim() || /^\s*<!--.*-->\s*$/.test(l) || /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(l) || /^\s*([-*_])\1{2,}\s*$/.test(l)) continue;
-    if (/^\s*\[[^\]]*\]\(https:\/\/hora\.nautargo\.com\/[^)]*\)\s*$/.test(l)) continue;
+    if (/^\s*\[[^\]]*\]\(https:\/\/(?:zenit|hora)\.nautargo\.com\/[^)]*\)\s*$/.test(l)) continue;
     const k = out.length;
     let m;
     if (code) out.push(<code key={k} className="fo-l code">{l}</code>);
@@ -3740,7 +3758,7 @@ function mdLite(md, max = 12) {
   }
   return out;
 }
-/* collegamento incollato da folio ("Copia collegamento") o da hora */
+/* collegamento incollato da folio ("Copia collegamento") o da zenit */
 export function parseFolioLink(s) {
   const v = String(s || '').trim();
   let m = v.match(/#foglio=([^&\s]+)/);
@@ -3754,7 +3772,7 @@ function FolioSheet({ st, it, onLink, onPick, onClose, onMade }) {
   const [paste, setPaste] = useState('');
   const same = st.items.filter((x) => x.id !== it.id && x.type !== 'sveglia' && norm(x.title || '') && norm(x.title || '') === norm(it.title || ''));
   const [all, setAll] = useState(false);
-  /* note già legate ad altri elementi di hora */
+  /* note già legate ad altri elementi di zenit */
   const known = useMemo(() => {
     const m = new Map();
     for (const x of st.items) if (x.folio && x.id !== it.id) { const k = x.folio.by + ':' + x.folio.id; if (!m.has(k)) m.set(k, { f: x.folio, n: 0, title: x.folio.title || x.title }); m.get(k).n++; }
@@ -3766,7 +3784,7 @@ function FolioSheet({ st, it, onLink, onPick, onClose, onMade }) {
     if (onPick) { onPick(f, create); onClose(); return; }
     onLink(ids(), f); onClose();
     if (!create) return;
-    /* con il ponte pronto il Foglio nasce in folio senza lasciare hora; altrimenti si apre folio */
+    /* con il ponte pronto il Foglio nasce in folio senza lasciare zenit; altrimenti si apre folio */
     if (PONTE.ok) folioCreate(f, it).then((r) => { if (r && r.ok) onMade && onMade(f, r.nota); else openExt(folioUrl(f, it)); });
     else openExt(folioUrl(f, it));
   };
@@ -4077,15 +4095,15 @@ function systemNotify(body, tag) {
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then((r) => r.showNotification('hora', { body, tag, icon: 'icon-192.png', badge: 'icon-192.png' })).catch(() => {});
-    } else new Notification('hora', { body, tag, icon: 'icon-192.png' });
+      navigator.serviceWorker.ready.then((r) => r.showNotification('zenit', { body, tag, icon: 'icon-192.png', badge: 'icon-192.png' })).catch(() => {});
+    } else new Notification('zenit', { body, tag, icon: 'icon-192.png' });
   } catch (e) { /* niente */ }
 }
 const sysLang = () => { try { return (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en'; } catch (e) { return 'it'; } };
 const SX_BUF = 14;
 const vwNow = () => { try { return document.documentElement.clientWidth || window.innerWidth || 0; } catch (e) { return 0; } };
 const vhNow = () => { try { return window.innerHeight || 800; } catch (e) { return 800; } };
-const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /* ============ Filtro: tipi e categorie ============ */
 function FilterSheet({ st, filter, onChange, onClose }) {
@@ -4109,7 +4127,7 @@ function FilterSheet({ st, filter, onChange, onClose }) {
         <div className="chips">
           {[['evento', 'events'], ['promemoria', 'reminders'], ['sveglia', 'alarms']].map(([v, k]) => {
             const on = filter.types.includes(v);
-            return <button key={v} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { const ts = tog(filter.types, v); if (ts.length) onChange({ ...filter, types: ts }); }}><TypeShape type={v} color={on ? 'var(--tealDeep)' : 'var(--muted)'} size={12} />{t(k)}</button>;
+            return <button key={v} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { const ts = tog(filter.types, v); if (ts.length) onChange({ ...filter, types: ts }); }}><TypeShape type={v} color={on ? 'var(--accDeep)' : 'var(--muted)'} size={12} />{t(k)}</button>;
           })}
         </div>
         <div className="lbl">{t('categories')}</div>
@@ -4144,7 +4162,7 @@ export function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', theme === 'dark' ? '#0F1A20' : '#F3F4F1');
+    if (m) m.setAttribute('content', theme === 'dark' ? '#0F1115' : '#EEF1F6');
   }, [theme]);
   useEffect(() => { saveState(st); }, [st]);
   const stRef = useRef(st);
@@ -4292,9 +4310,9 @@ export function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const doExport = (fmt, sel, everything) => {
     const d = todayStr();
-    if (fmt === 'ics') { download(`hora-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
-    if (everything) { download(`hora-backup-${d}.json`, JSON.stringify({ app: 'hora', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
-    download(`hora-parziale-${d}.json`, JSON.stringify({ app: 'hora', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
+    if (fmt === 'ics') { download(`zenit-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
+    if (everything) { download(`zenit-backup-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
+    download(`zenit-parziale-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
   };
 
   /* categorie */
@@ -4421,7 +4439,7 @@ export function App() {
   const applyRemote = (r) => { fromSync.current = true; setSt((s) => ({ ...s, items: r.items || [], cats: r.cats || [], alarmGroups: r.alarmGroups || [], todos: 'todos' in r ? r.todos || {} : s.todos || {} })); setLocalUpd(r.updated || Date.now()); };
   const upload = async () => {
     const s0 = stRef.current, u = localUpd() || Date.now();
-    await dbxUp({ app: 'hora', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
+    await dbxUp({ app: 'zenit', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
     dbxSet({ last: u });
   };
   const doSync = async (manual) => {
@@ -4716,7 +4734,7 @@ export function App() {
     <div className={'app' + (side ? ' has-side' : '')}>
       <header className="hdr">
         <div className={'hdr1' + (compact ? ' compact' : '')}>
-          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><b className="wm">hora</b></button>
+          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={38} tight /></button>
           <nav className="seg tabs" ref={navRef} aria-label={t('views')}>
             <button className={view === 'grid' && days < 7 ? 'on' : ''} aria-label={view === 'grid' ? dayTab : t('day')} onClick={() => { setView('grid'); setDays(1); }}><UIcon n={view === 'grid' ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{view === 'grid' ? dayTab : t('day')}</span></button>
             <button className={view === 'grid' && days === 7 ? 'on' : ''} aria-label={t('week')} onClick={() => { setView('grid'); toDays(7); }}><UIcon n="week" size={18} sw={1.7} /><span>{t('week')}</span></button>

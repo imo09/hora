@@ -1,6 +1,6 @@
 /* ============ 1.7: da fare del giorno, nota in folio, esportazione a scelta, pannello del giorno ============ */
 
-/* ---- Da fare: una lista semplice per giorno, che resta in hora ---- */
+/* ---- Da fare: una lista semplice per giorno, che resta in zenit ---- */
 function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
   const [txt, setTxt] = useState('');
   const [edit, setEdit] = useState(null);
@@ -43,7 +43,7 @@ function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
         </ul>
       )}
       <div className="td-add">
-        <UIcon n="plus" size={16} color="var(--tealInk)" />
+        <UIcon n="plus" size={16} color="var(--accInk)" />
         <input ref={inRef} value={txt} placeholder={t('todoPh')} aria-label={t('todoPh')} enterKeyHint="done" onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
         {txt.trim() && <button className="lnk" onClick={add}>{t('add')}</button>}
       </div>
@@ -53,8 +53,8 @@ function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
 }
 
 /* ---- Nota in folio: un Foglio legato a un evento, a una serie o a più eventi ---- */
-/* indirizzo di folio; per le prove in locale si può cambiare con localStorage 'hora.folio' */
-const FOLIO_URL = (() => { try { const v = localStorage.getItem('hora.folio'); if (v && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(v)) return v; } catch (e) { /* niente */ } return 'https://folio.nautargo.com/'; })();
+/* indirizzo di folio; per le prove in locale si può cambiare con la chiave locale 'zenit.folio' */
+const FOLIO_URL = (() => { try { const v = lsGet('folio'); if (v && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(v)) return v; } catch (e) { /* niente */ } return 'https://folio.nautargo.com/'; })();
 const FOLIO_ORIGIN = FOLIO_URL.replace(/\/$/, '');
 const folioWhen = (it, d) => (it ? whenText(it, d || it.date) + (it.repeat && it.repeat.f !== 'none' ? ', ' + repText(it.repeat) : '') : '');
 export function folioUrl(f, it, d) {
@@ -63,7 +63,7 @@ export function folioUrl(f, it, d) {
   return FOLIO_URL + '#hora?' + new URLSearchParams({ id: f.id, t: f.title || (it && it.title) || '', q: folioWhen(it, d) }).toString();
 }
 /* ponte con folio: una pagina di folio aperta in modo invisibile legge, crea e riscrive i Fogli.
-   Stesso dominio (nautargo.com): folio vede i propri dati anche dentro hora. Senza risposta, si apre folio. */
+   Stesso dominio (nautargo.com): folio vede i propri dati anche dentro zenit. Senza risposta, si apre folio. */
 const PONTE = { fr: null, ready: null, ok: false, n: 0, wait: new Map(), subs: new Set() };
 function ponte() {
   if (PONTE.ready) return PONTE.ready;
@@ -111,7 +111,7 @@ function mdLite(md, max = 12) {
     const l = raw.trimEnd();
     if (/^```/.test(l.trim())) { code = !code; continue; }
     if (!l.trim() || /^\s*<!--.*-->\s*$/.test(l) || /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(l) || /^\s*([-*_])\1{2,}\s*$/.test(l)) continue;
-    if (/^\s*\[[^\]]*\]\(https:\/\/hora\.nautargo\.com\/[^)]*\)\s*$/.test(l)) continue;
+    if (/^\s*\[[^\]]*\]\(https:\/\/(?:zenit|hora)\.nautargo\.com\/[^)]*\)\s*$/.test(l)) continue;
     const k = out.length;
     let m;
     if (code) out.push(<code key={k} className="fo-l code">{l}</code>);
@@ -124,7 +124,7 @@ function mdLite(md, max = 12) {
   }
   return out;
 }
-/* collegamento incollato da folio ("Copia collegamento") o da hora */
+/* collegamento incollato da folio ("Copia collegamento") o da zenit */
 export function parseFolioLink(s) {
   const v = String(s || '').trim();
   let m = v.match(/#foglio=([^&\s]+)/);
@@ -138,7 +138,7 @@ function FolioSheet({ st, it, onLink, onPick, onClose, onMade }) {
   const [paste, setPaste] = useState('');
   const same = st.items.filter((x) => x.id !== it.id && x.type !== 'sveglia' && norm(x.title || '') && norm(x.title || '') === norm(it.title || ''));
   const [all, setAll] = useState(false);
-  /* note già legate ad altri elementi di hora */
+  /* note già legate ad altri elementi di zenit */
   const known = useMemo(() => {
     const m = new Map();
     for (const x of st.items) if (x.folio && x.id !== it.id) { const k = x.folio.by + ':' + x.folio.id; if (!m.has(k)) m.set(k, { f: x.folio, n: 0, title: x.folio.title || x.title }); m.get(k).n++; }
@@ -150,7 +150,7 @@ function FolioSheet({ st, it, onLink, onPick, onClose, onMade }) {
     if (onPick) { onPick(f, create); onClose(); return; }
     onLink(ids(), f); onClose();
     if (!create) return;
-    /* con il ponte pronto il Foglio nasce in folio senza lasciare hora; altrimenti si apre folio */
+    /* con il ponte pronto il Foglio nasce in folio senza lasciare zenit; altrimenti si apre folio */
     if (PONTE.ok) folioCreate(f, it).then((r) => { if (r && r.ok) onMade && onMade(f, r.nota); else openExt(folioUrl(f, it)); });
     else openExt(folioUrl(f, it));
   };

@@ -12,15 +12,15 @@ function systemNotify(body, tag) {
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then((r) => r.showNotification('hora', { body, tag, icon: 'icon-192.png', badge: 'icon-192.png' })).catch(() => {});
-    } else new Notification('hora', { body, tag, icon: 'icon-192.png' });
+      navigator.serviceWorker.ready.then((r) => r.showNotification('zenit', { body, tag, icon: 'icon-192.png', badge: 'icon-192.png' })).catch(() => {});
+    } else new Notification('zenit', { body, tag, icon: 'icon-192.png' });
   } catch (e) { /* niente */ }
 }
 const sysLang = () => { try { return (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en'; } catch (e) { return 'it'; } };
 const SX_BUF = 14;
 const vwNow = () => { try { return document.documentElement.clientWidth || window.innerWidth || 0; } catch (e) { return 0; } };
 const vhNow = () => { try { return window.innerHeight || 800; } catch (e) { return 800; } };
-const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /* ============ Filtro: tipi e categorie ============ */
 function FilterSheet({ st, filter, onChange, onClose }) {
@@ -44,7 +44,7 @@ function FilterSheet({ st, filter, onChange, onClose }) {
         <div className="chips">
           {[['evento', 'events'], ['promemoria', 'reminders'], ['sveglia', 'alarms']].map(([v, k]) => {
             const on = filter.types.includes(v);
-            return <button key={v} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { const ts = tog(filter.types, v); if (ts.length) onChange({ ...filter, types: ts }); }}><TypeShape type={v} color={on ? 'var(--tealDeep)' : 'var(--muted)'} size={12} />{t(k)}</button>;
+            return <button key={v} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { const ts = tog(filter.types, v); if (ts.length) onChange({ ...filter, types: ts }); }}><TypeShape type={v} color={on ? 'var(--accDeep)' : 'var(--muted)'} size={12} />{t(k)}</button>;
           })}
         </div>
         <div className="lbl">{t('categories')}</div>
@@ -79,7 +79,7 @@ export function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', theme === 'dark' ? '#0F1A20' : '#F3F4F1');
+    if (m) m.setAttribute('content', theme === 'dark' ? '#0F1115' : '#EEF1F6');
   }, [theme]);
   useEffect(() => { saveState(st); }, [st]);
   const stRef = useRef(st);
@@ -227,9 +227,9 @@ export function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const doExport = (fmt, sel, everything) => {
     const d = todayStr();
-    if (fmt === 'ics') { download(`hora-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
-    if (everything) { download(`hora-backup-${d}.json`, JSON.stringify({ app: 'hora', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
-    download(`hora-parziale-${d}.json`, JSON.stringify({ app: 'hora', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
+    if (fmt === 'ics') { download(`zenit-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
+    if (everything) { download(`zenit-backup-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
+    download(`zenit-parziale-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
   };
 
   /* categorie */
@@ -356,7 +356,7 @@ export function App() {
   const applyRemote = (r) => { fromSync.current = true; setSt((s) => ({ ...s, items: r.items || [], cats: r.cats || [], alarmGroups: r.alarmGroups || [], todos: 'todos' in r ? r.todos || {} : s.todos || {} })); setLocalUpd(r.updated || Date.now()); };
   const upload = async () => {
     const s0 = stRef.current, u = localUpd() || Date.now();
-    await dbxUp({ app: 'hora', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
+    await dbxUp({ app: 'zenit', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
     dbxSet({ last: u });
   };
   const doSync = async (manual) => {
@@ -651,7 +651,7 @@ export function App() {
     <div className={'app' + (side ? ' has-side' : '')}>
       <header className="hdr">
         <div className={'hdr1' + (compact ? ' compact' : '')}>
-          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><b className="wm">hora</b></button>
+          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={38} tight /></button>
           <nav className="seg tabs" ref={navRef} aria-label={t('views')}>
             <button className={view === 'grid' && days < 7 ? 'on' : ''} aria-label={view === 'grid' ? dayTab : t('day')} onClick={() => { setView('grid'); setDays(1); }}><UIcon n={view === 'grid' ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{view === 'grid' ? dayTab : t('day')}</span></button>
             <button className={view === 'grid' && days === 7 ? 'on' : ''} aria-label={t('week')} onClick={() => { setView('grid'); toDays(7); }}><UIcon n="week" size={18} sw={1.7} /><span>{t('week')}</span></button>

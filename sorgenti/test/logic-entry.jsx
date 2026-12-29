@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseText, voiceSave, easter, holidaysIn, fmtSpan, parseBlock, occurrences, toICS, parseICS, moveSub, moveCat, shiftItem, newItem, looksLikeBlock, expand, resolveCat, sunTimes, sunAvg, makePass, filterCat, NO_FILTER, unzip, parseZip, isTimedMulti, isoWeek, pickExport, parseFolioLink, folioUrl } from '../src/hora.jsx';
+import { parseText, voiceSave, easter, holidaysIn, fmtSpan, parseBlock, occurrences, toICS, parseICS, moveSub, moveCat, shiftItem, newItem, looksLikeBlock, expand, resolveCat, sunTimes, sunAvg, makePass, filterCat, NO_FILTER, unzip, parseZip, isTimedMulti, isoWeek, pickExport, parseFolioLink, folioUrl } from '../src/zenit.jsx';
 import zlib from 'node:zlib';
 
 const T = '2026-10-12'; // lunedì

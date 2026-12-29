@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 const errors = [];
 const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
     w.console.error = (...a) => errors.push(a.join(' '));
     w.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -26,12 +26,12 @@ const type = (el, v) => {
   el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 };
 const mouse = (el, kind, x, y, target = el) => target.dispatchEvent(new w.MouseEvent(kind, { bubbles: true, clientX: x, clientY: y, button: 0 }));
-const store = () => JSON.parse(w.localStorage.getItem('hora.v1'));
+const store = () => JSON.parse(w.localStorage.getItem('zenit.v1'));
 let n = 0;
 const ok = (name) => { n++; console.log('  ok', name); };
 
 await wait(150);
-assert.ok($('.splash'), 'splash'); assert.ok($('.sp-word').textContent === 'hora');
+assert.ok($('.splash'), 'splash'); assert.ok($('.splash svg.sp-logo[aria-label="zenit"] .zl-arc'), 'logo con arco');
 click($('.splash')); await wait(450);
 assert.ok(!$('.splash')); ok('splash e chiusura');
 assert.ok($('.hdr1 .tabs') && $('.hdr2 h1') && $('.fab'), 'intestazione a due righe e pulsante +');

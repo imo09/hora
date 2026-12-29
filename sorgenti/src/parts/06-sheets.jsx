@@ -231,7 +231,7 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
             </label>
             <div className="fl"><FL i="bell">{t('active')}</FL><Switch on={!f.off} label={t('active')} onChange={(v) => set('off', !v)} /></div>
             {!aDays.length && <label className="fl"><FL i="cal">{t('dateL')}</FL><input type="date" value={f.date || ''} onChange={(e) => setStartDate(e.target.value)} /></label>}
-            {IS_ANDROID && <a className="lnk" href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end"><TypeShape type="sveglia" color="var(--tealInk)" size={15} />{t('openAlarms')}</a>}
+            {IS_ANDROID && <a className="lnk" href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end"><TypeShape type="sveglia" color="var(--accInk)" size={15} />{t('openAlarms')}</a>}
             {IS_IOS && <p className="muted sm-p pt8">{t('alarmIos')}</p>}
             <p className="muted sm-p pt8">{t('alarmNote')}</p>
           </div>
@@ -394,7 +394,7 @@ function CatPicker({ st, current, onPick, onClose, onManage, onCreate }) {
     <button key={c.id} className={'li' + (sub ? ' sub' : '') + (current === c.id ? ' cur' : '')} onClick={() => pick(c.id)}>
       {sub ? <span className="dot" style={{ background: catTone(st.cats, c.id).c }} /> : <CatTile cats={st.cats} id={c.id} size={28} />}
       <span className={'li-t' + (sub ? '' : ' b')}>{c.name}</span>
-      {current === c.id && <UIcon n="check" size={18} color="var(--tealInk)" sw={2.4} />}
+      {current === c.id && <UIcon n="check" size={18} color="var(--accInk)" sw={2.4} />}
     </button>
   );
   return (
@@ -439,7 +439,7 @@ function CatPicker({ st, current, onPick, onClose, onManage, onCreate }) {
           })}
           <button className={'li' + (!current ? ' cur' : '')} onClick={() => pick(null)}>
             <span className="tile none dashed" style={{ width: 28, height: 28 }} /><span className="li-t muted">{t('unassigned')}</span>
-            {!current && <UIcon n="check" size={18} color="var(--tealInk)" sw={2.4} />}
+            {!current && <UIcon n="check" size={18} color="var(--accInk)" sw={2.4} />}
           </button>
         </div>
         <button className="lnk center" onClick={onManage}><Icon name="tag" size={16} sw={2} />{t('manageCats')}</button>
@@ -468,7 +468,7 @@ function ImportScreen({ st, drafts, origin, onClose, onConfirm, onPickCat }) {
           return (
             <div key={r.k} className={'imp' + (r.on ? '' : ' off')}>
               <button className={'cb' + (r.on ? ' on' : '')} role="checkbox" aria-checked={r.on} aria-label={r.title} onClick={() => upd(r.k, { on: !r.on })}>
-                {r.on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                {r.on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </button>
               <div className="imp-t">
                 <span className="row-c gap6"><TypeShape type={r.type} only={r.onlyAlert} color={tn.c} size={11} /><b>{r.title}</b></span>

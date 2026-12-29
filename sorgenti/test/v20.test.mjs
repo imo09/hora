@@ -3,7 +3,7 @@
 import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { VERSION, newItem, occurrences, toICS, parseICS, skipOcc, cutSeries, copyOcc, isOccurrence, initialView, anchorFor, aiPayload, AI_URL } from '../src/hora.jsx';
+import { VERSION, newItem, occurrences, toICS, parseICS, skipOcc, cutSeries, copyOcc, isOccurrence, initialView, anchorFor, aiPayload, AI_URL } from '../src/zenit.jsx';
 
 let n = 0; const ok = (m) => { n++; console.log('  ok', m); };
 
@@ -80,12 +80,12 @@ const seed = () => ({ v: 1, cats: [{ id: 'l', name: 'Lavoro', icon: 'valigetta',
 const errors = [], calls = [];
 let reply = () => ({ ok: true, status: 200, json: async () => ({ block: '#hora\n16/10 15:30-16:30 | Dentista | evento | Salute\n' }) });
 const open = (width, extra) => new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
     const RD = w.Date, FIX = new RD(2026, 9, 14, 10, 0).getTime(); // mercoledì 14 ottobre 2026
     class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(FIX); } static now() { return FIX; } }
     w.Date = FD;
-    w.localStorage.setItem('hora.v1', JSON.stringify(seed()));
+    w.localStorage.setItem('zenit.v1', JSON.stringify(seed()));
     if (extra) extra(w);
     w.console.error = (...a) => errors.push(a.join(' '));
     w.fetch = (url, opt) => { calls.push({ url: String(url), opt }); return url === 'https://zenit.nautargo.workers.dev/interpreta' ? Promise.resolve().then(reply) : Promise.reject(new Error('rete')); };
@@ -95,12 +95,12 @@ const open = (width, extra) => new JSDOM(html, {
 });
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 
-const dom = open(1300, (w) => w.localStorage.setItem('hora.ai', 'segreto'));
+const dom = open(1300, (w) => w.localStorage.setItem('zenit.ai', 'segreto'));
 const w = dom.window, d = w.document;
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const click = (el) => { assert.ok(el, 'elemento mancante'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
 const byText = (sel, txt) => $$(sel).find((e) => e.textContent.trim().includes(txt));
-const store = () => JSON.parse(w.localStorage.getItem('hora.v1'));
+const store = () => JSON.parse(w.localStorage.getItem('zenit.v1'));
 const type = (el, v) => {
   const proto = el.tagName === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
@@ -114,7 +114,7 @@ const sc = () => $('.g-scroll');
 await wait(200);
 // primo accesso su schermo largo: Settimana, e la vista viene salvata
 assert.equal($$('.g-day').length, 7); assert.equal($('.main').dataset.range, '2026-10-12/2026-10-18');
-assert.deepEqual(JSON.parse(w.localStorage.getItem('hora.view')), { view: 'grid', days: 7 }); ok('primo accesso a 1.300 px: Settimana, vista salvata');
+assert.deepEqual(JSON.parse(w.localStorage.getItem('zenit.view')), { view: 'grid', days: 7 }); ok('primo accesso a 1.300 px: Settimana, vista salvata');
 // barra estesa
 assert.ok(!$('.ctl.today .corner') && !$('.hdr1 button[aria-label="Cerca"]'));
 for (const l of ['Filtro', 'Cerca', 'Vai a data', 'Nuovo', 'Impostazioni']) assert.ok(byText('.hdr2 .ctl.lab', l), 'tasto ' + l);
@@ -222,7 +222,7 @@ click(byText('.dlg-o .btn', 'Questo e i successivi')); await wait(100);
 assert.equal(store().items.find((x) => x.id === 'c').repeat.until, '2026-10-12'); assert.ok(!$('.iv-head') && !evKey('c@2026-10-14')); ok('serie: Questo e i successivi chiude la serie al giorno prima');
 // Mese: clic destro su un giorno, la vista resta salvata
 click(byText('.tabs button', 'Mese')); await wait(100);
-assert.deepEqual(JSON.parse(w.localStorage.getItem('hora.view')), { view: 'month', days: 7 });
+assert.deepEqual(JSON.parse(w.localStorage.getItem('zenit.view')), { view: 'month', days: 7 });
 rclick($('.m-cell[aria-label^="Mar 20 ottobre"]'), 300, 300); await wait();
 click(byText('.ctx button', 'Incolla qui')); await wait(100);
 s = store(); cp = s.items[s.items.length - 1];
@@ -231,7 +231,7 @@ assert.deepEqual(errors.filter((e) => !/Not implemented|navigation/i.test(e)), [
 w.close();
 
 // alla riapertura: l'ultima vista; sul telefono, al primo accesso, resta Giorno e la barra di sempre
-const dom2 = open(1300, (w2) => w2.localStorage.setItem('hora.view', JSON.stringify({ view: 'grid', days: 3 })));
+const dom2 = open(1300, (w2) => w2.localStorage.setItem('zenit.view', JSON.stringify({ view: 'grid', days: 3 })));
 await wait(200);
 assert.equal(dom2.window.document.querySelectorAll('.g-day').length, 3); ok('riapertura: ultima vista usata');
 dom2.window.close();

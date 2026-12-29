@@ -10,7 +10,7 @@ const hits = new Map(); // limite semplice per indirizzo, per istanza
 
 const SYSTEM = `Converti la richiesta dell'utente in elementi per un calendario. Rispondi SOLO con un blocco di testo in questo formato, senza commenti e senza recinti di codice:
 
-#hora
+#zenit
 GG/MM/AAAA HH:MM-HH:MM | Titolo | evento | Categoria | campi facoltativi
 
 Regole:
@@ -80,7 +80,7 @@ export default {
     const data = await res.json();
     if (data.stop_reason === 'refusal') return json({ error: 'Richiesta non elaborabile' }, 422, cors.headers);
     const out = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').replace(/```[a-z]*\n?/g, '').trim();
-    const at = out.indexOf('#hora');
+    const at = out.search(/#(zenit|hora)\b/);
     if (at < 0) return json({ block: '', empty: true }, 200, cors.headers);
     return json({ block: out.slice(at) }, 200, cors.headers);
   },

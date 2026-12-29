@@ -22,8 +22,8 @@ function layoutDay(list) {
   return out;
 }
 const gridBg = (h) => h >= 96
-  ? { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px), linear-gradient(to bottom, #EEF0EE 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
-  : { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
+  ? { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line2) 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
+  : { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
 
 /* r: fascia libera a destra (px) per poter toccare e creare anche accanto agli elementi */
 const laneBox = (lane, nl, span, r = 0) => (r

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 const errors = [];
 const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
     const RD = w.Date, FIX = new RD(2026, 9, 14, 10, 0).getTime();
     class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(FIX); } static now() { return FIX; } }
@@ -54,7 +54,7 @@ assert.equal(range(), '2026-10-12/2026-10-16'); ok('scorrimento bloccato: 5 gior
 // impostazioni: scorrimento continuo
 click($('button[aria-label="Impostazioni"]')); await wait();
 click($('.screen .sw[aria-label="Scorrimento continuo"]')); await wait();
-assert.equal(JSON.parse(w.localStorage.getItem('hora.v1')).settings.freeScroll, true);
+assert.equal(JSON.parse(w.localStorage.getItem('zenit.v1')).settings.freeScroll, true);
 click($('.screen button[aria-label="Indietro"]')); await wait();
 assert.ok($('.grid.sx'), '5 giorni a scorrimento');
 // scorrimento orizzontale continuo: la vista si ricentra sul primo giorno visibile

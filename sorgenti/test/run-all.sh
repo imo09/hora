@@ -1,5 +1,5 @@
 #!/bin/sh
-# esegue build e tutti i test di hora (fuso di Roma, come sul telefono)
+# esegue build e tutti i test di zenit (fuso di Roma, come sul telefono)
 set -e
 cd "$(dirname "$0")/.."
 export TZ=Europe/Rome

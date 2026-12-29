@@ -1,4 +1,4 @@
-# hora 1.2 - Grammatica per la voce (e per il testo)
+# zenit - Grammatica per la voce (e per il testo)
 
 Documento di controllo. Vale sia per la dettatura (microfono nel "Nuovo") sia per il testo scritto nello stesso campo. I numeri si possono dire a parole ("nove", "ventitré", "quarantacinque") o arrivare in cifre dal riconoscimento vocale ("9", "23", "45"): sono equivalenti.
 

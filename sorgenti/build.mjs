@@ -1,4 +1,4 @@
-// Build di hora: unisce le parti in src/hora.jsx, crea dist/ pronta per GitHub Pages.
+// Build di zenit: unisce le parti in src/zenit.jsx, crea dist/ pronta per GitHub Pages.
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,13 +11,13 @@ const VERSION = '2.0';
 // 1. file sorgente unico
 if (fs.existsSync(P('src/parts'))) {
   const parts = fs.readdirSync(P('src/parts')).filter((f) => f.endsWith('.jsx')).sort();
-  fs.writeFileSync(P('src/hora.jsx'), parts.map((f) => fs.readFileSync(P('src/parts', f), 'utf8')).join('\n'));
+  fs.writeFileSync(P('src/zenit.jsx'), parts.map((f) => fs.readFileSync(P('src/parts', f), 'utf8')).join('\n'));
 }
 fs.mkdirSync(P('build'), { recursive: true });
 
 // 2. bundle
 const res = await build({
-  entryPoints: [P('src/hora.jsx')], bundle: true, minify: true, format: 'iife', target: ['es2019', 'safari14'],
+  entryPoints: [P('src/zenit.jsx')], bundle: true, minify: true, format: 'iife', target: ['es2019', 'safari14'],
   define: { 'process.env.NODE_ENV': '"production"' }, write: false, legalComments: 'none', jsx: 'transform'
 });
 const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
@@ -31,24 +31,21 @@ const fonts = [
   font('space-grotesk', 'space-grotesk-latin-400-normal.woff2', 'Space Grotesk', 400),
   font('space-grotesk', 'space-grotesk-latin-500-normal.woff2', 'Space Grotesk', 500),
   font('space-grotesk', 'space-grotesk-latin-600-normal.woff2', 'Space Grotesk', 600),
-  font('poppins', 'poppins-latin-600-normal.woff2', 'Poppins', 600),
   font('space-mono', 'space-mono-latin-400-normal.woff2', 'Space Mono', 400)
 ].join('');
 const css = fs.readFileSync(P('src/style.css'), 'utf8');
 
-// 4. marchio e icone
-const mark = (c = '#2F9184', sun = '#C99A4E') => [14, 20, 16, 24, 18, 12, 10].map((h, i) => `<rect x="${(7.2 + i * 5).toFixed(1)}" y="${41 - h}" width="3.6" height="${h}" rx="1.8" fill="${c}" fill-opacity="${i === 3 ? 1 : 0.5}"/>`).join('') + `<circle cx="24" cy="11" r="3.4" fill="${sun}"/>`;
-const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${mark()}</svg>`;
-const tile = (scale) => {
-  const s = 512, m = s * scale, o = (s - m) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><rect width="${s}" height="${s}" fill="#EEF1EF"/><g transform="translate(${o} ${o}) scale(${m / 48})">${mark()}</g></svg>`;
-};
+// 4. marchio e icone: il sole con i cerchi (marchio/zenit); sotto i 32 px un cerchio solo
+const SUN = '#F2A541', PAPER = '#FCFBF9', NIGHT = '#181B21';
+const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24.64 -24.64 49.28 49.28"><style>rect{fill:${PAPER}}@media (prefers-color-scheme:dark){rect{fill:${NIGHT}}}</style><rect x="-24.64" y="-24.64" width="49.28" height="49.28" rx="11.8"/><circle r="19" fill="none" stroke="${SUN}" stroke-width="2" opacity=".4"/><circle r="9" fill="${SUN}"/></svg>`;
+/* riquadro pieno (iOS e Android ritagliano da soli); half = metà lato in unità del logo */
+const tile = (half) => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${-half} ${-half} ${half * 2} ${half * 2}"><rect x="${-half}" y="${-half}" width="${half * 2}" height="${half * 2}" fill="${PAPER}"/><circle r="15.2" fill="none" stroke="${SUN}" stroke-width="1.6" opacity=".4"/><circle r="24.2" fill="none" stroke="${SUN}" stroke-width="1.6" opacity=".18"/><circle r="7.2" fill="${SUN}"/></svg>`;
 const dist = P('dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 fs.writeFileSync(P('dist/favicon.svg'), favicon);
-fs.writeFileSync(P('build/icon-any.svg'), tile(0.66));
-fs.writeFileSync(P('build/icon-maskable.svg'), tile(0.5));
+fs.writeFileSync(P('build/icon-any.svg'), tile(43.68));
+fs.writeFileSync(P('build/icon-maskable.svg'), tile(52));
 const png = (svg, out, size) => execFileSync('python3', ['-c', `import cairosvg,sys;cairosvg.svg2png(url=sys.argv[1],write_to=sys.argv[2],output_width=int(sys.argv[3]),output_height=int(sys.argv[3]))`, svg, out, String(size)]);
 png(P('build/icon-any.svg'), P('dist/icon-192.png'), 192);
 png(P('build/icon-any.svg'), P('dist/icon-512.png'), 512);
@@ -61,15 +58,15 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>hora</title>
-<meta name="description" content="hora: calendario calmo e locale di nautargo. Eventi, promemoria, sveglie, categorie e attività, a mano, a voce o da Claude.">
-<meta name="theme-color" content="#F3F4F1">
+<title>zenit</title>
+<meta name="description" content="zenit: calendario calmo e locale di nautargo. Eventi, promemoria, sveglie, categorie e attività, a mano, a voce o da Claude.">
+<meta name="theme-color" content="#EEF1F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="hora">
+<meta name="apple-mobile-web-app-title" content="zenit">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<script>try{var s=(JSON.parse(localStorage.getItem('hora.v1')||'{}').settings)||{};if(s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script>try{var s=(JSON.parse(localStorage.getItem('zenit.v1')||localStorage.getItem('hora.v1')||'{}').settings)||{};if(s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(favicon)}">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>${fonts}${css}</style>
@@ -84,17 +81,17 @@ fs.writeFileSync(P('dist/index.html'), html);
 
 // 6. manifest e service worker
 fs.writeFileSync(P('dist/manifest.webmanifest'), JSON.stringify({
-  name: 'hora', short_name: 'hora', description: 'Calendario calmo e locale di nautargo', lang: 'it',
+  name: 'zenit', short_name: 'zenit', description: 'Calendario calmo e locale di nautargo', lang: 'it',
   start_url: './', scope: './', display: 'standalone', orientation: 'any',
-  background_color: '#EEF1EF', theme_color: '#F3F4F1',
+  background_color: '#FCFBF9', theme_color: '#EEF1F6',
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
     { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
   ]
 }, null, 2));
-fs.writeFileSync(P('dist/sw.js'), `// hora ${VERSION}: funziona anche senza rete
-const CACHE = 'hora-${VERSION}';
+fs.writeFileSync(P('dist/sw.js'), `// zenit ${VERSION}: funziona anche senza rete
+const CACHE = 'zenit-${VERSION}';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -110,6 +107,6 @@ self.addEventListener('fetch', (e) => {
 });
 self.addEventListener('notificationclick', (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window' }).then((cs) => (cs[0] ? cs[0].focus() : self.clients.openWindow('./')))); });
 `);
-fs.writeFileSync(P('dist/CNAME'), 'hora.nautargo.com\n');
+fs.writeFileSync(P('dist/CNAME'), 'zenit.nautargo.com\n');
 fs.writeFileSync(P('dist/version.json'), JSON.stringify({ v: VERSION }) + '\n');
 console.log('ok', (fs.statSync(P('dist/index.html')).size / 1024).toFixed(0) + ' KB');
