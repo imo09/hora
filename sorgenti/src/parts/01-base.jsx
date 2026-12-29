@@ -1,9 +1,9 @@
-/* hora 1.9 - calendario locale di nautargo
+/* zenit 2.0 - calendario locale di nautargo
    File unico React. Build: node build.mjs */
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-export const VERSION = '1.9';
+export const VERSION = '2.0';
 
 /* ============ Testi IT / EN ============ */
 const STR = {
@@ -32,7 +32,7 @@ const STR = {
     toAdd: 'Da aggiungere', toAddTxt: 'Togli quelli che non vuoi, cambia categoria con un tocco, poi conferma.',
     fromLink: 'Origine: link', fromPaste: 'Origine: testo incollato', fromIcs: 'Origine: file .ics', nothingSaved: 'Niente viene salvato finché non confermi.',
     addN: 'Aggiungi {n}', added: '{n} elementi aggiunti', addedOne: 'Aggiunto', newTag: 'nuova', chosen: '{n} di {m} scelti', noneFound: 'Nessun elemento riconosciuto',
-    sCats: 'Categorie', sGantt: 'Gantt', sNotify: 'Avvisi', sNotifyTxt: 'Funzionano mentre hora è aperta.', sNotifyOn: 'Mostra gli avvisi',
+    sCats: 'Categorie', sGantt: 'Gantt', sNotify: 'Avvisi', sNotifyTxt: 'Funzionano mentre zenit è aperta.', sNotifyOn: 'Mostra gli avvisi',
     sData: 'Dati', expJson: 'Esporta backup (.json)', impJson: 'Ripristina backup', expIcs: 'Esporta calendario (.ics)', impIcs: 'Importa calendario (.ics o .zip di Google)',
     restoreQ: 'Ripristinare il backup?', restoreTxt: 'Sostituisce tutti gli elementi e le categorie attuali.', restored: 'Backup ripristinato', badFile: 'File non valido',
     sLang: 'Lingua', sInfo: 'Informazioni', localTxt: 'I dati restano su questo dispositivo.', micFallback: 'Usa il microfono della tastiera',
@@ -41,7 +41,7 @@ const STR = {
     alarm: 'Sveglia', alarms: 'Sveglie', toComplete: 'Da completare', toCompleteTxt: 'Spento: solo avviso, senza casella da spuntare.',
     from: 'Dal', to: 'Al', label: 'Etichetta', alarmDays: 'Ripeti', alarmOnce: 'Una volta: tocca i giorni per ripeterla',
     openAlarms: 'Apri le sveglie del telefono', alarmIos: "Su iPhone apri l'app Orologio",
-    alarmNote: 'Nella web app suona solo con hora aperta: per svegliarti imposta anche la sveglia del telefono.',
+    alarmNote: 'Nella web app suona solo con zenit aperta: per svegliarti imposta anche la sveglia del telefono.',
     filter: 'Filtro', types: 'Tipi', showAll: 'Mostra tutto', filterCatTxt: 'I nuovi elementi entrano nella prima categoria scelta.',
     sSun: 'Alba e tramonto', sSunOn: 'Mostra nel calendario', sSunTxt: 'Riga media del giorno o dei giorni che stai guardando.',
     place: 'Località', myPos: 'Usa la mia posizione', posHere: 'Posizione attuale', posFail: 'Posizione non disponibile',
@@ -55,13 +55,13 @@ const STR = {
     editHere: 'Modifiche da questo dispositivo', editTxt: 'Gli altri dispositivi collegati vedono soltanto, finché non prendono il controllo.', showTips: 'Mostra le sveglie suggerite',
     dateRange: 'Intervallo di date', rangeFrom: 'Dal giorno', rangeTo: 'Al giorno', searchHint: 'Cerca un testo, vai a una data o scegli un intervallo per vedere tutti gli elementi.', dbxSyncTxt: 'Allinea ai dati su Dropbox. Avviene da solo all\'apertura e ogni 5 minuti.',
     goDate: 'Vai a data', splashSub: 'ogni cosa a suo tempo', tapToEnter: 'Tocca lo schermo per entrare', copied: 'Copiato',
-    aiImport: 'Importa da un\'altra app', aiShort: 'Con l\'aiuto di un\'IA, ad esempio Claude', aiTxt: 'Per app e agende che non esportano in .ics: un\'IA converte i dati nel formato di hora.',
+    aiImport: 'Importa da un\'altra app', aiShort: 'Con l\'aiuto di un\'IA, ad esempio Claude', aiTxt: 'Per app e agende che non esportano in .ics: un\'IA converte i dati nel formato di zenit.',
     aiStep1: 'Esporta o copia i dati dall\'altra app: file, testo, anche una foto.', aiStep2: 'Dai all\'IA i dati insieme a queste istruzioni.', aiStep3: 'Incolla qui il blocco che ti restituisce, poi controlla e conferma.',
     copyMd: 'Copia istruzioni', downloadMd: 'Scarica .md', pasteHere: 'Incolla qui', readBlock: 'Leggi e controlla',
     /* 1.7 */
     version: 'versione {v}', wkShort: 'S', wkLong: 'Settimana {n}', todo: 'Da fare', todoEmpty: 'tocca per aggiungere', todoPh: 'Aggiungi una cosa da fare', todoMove: 'Sposta a domani i non fatti ({n})',
     folioNote: 'Nota in folio', folioTxt: 'Un Foglio di folio legato a questo elemento: se si ripete, vale per tutta la serie. Il Foglio resta in folio, nel Gruppo "hora".',
-    folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in hora', folioUsed: 'elementi legati: {n}',
+    folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in zenit', folioUsed: 'elementi legati: {n}',
     folioPaste: 'Collegamento copiato da folio', folioPasteTxt: 'In folio: menu del Foglio, Copia collegamento; poi incollalo qui.', folioBad: 'Non è un collegamento di folio.',
     folioLink: 'Collega', folioAdd: 'Aggiungi una nota in folio', folioAddTxt: 'Per appunti, liste e documenti legati a questo elemento o alla serie', folioUnlink: 'Scollega la nota',
     folioEdit: 'Modifica qui', folioSave: 'Salva in folio', folioSaved: 'Nota salvata in folio', folioFail: 'folio non ha salvato: aprila e riprova', folioRo: 'folio è in sola lettura su questo dispositivo',
@@ -70,8 +70,8 @@ const STR = {
     folioOff: 'Anteprima non aggiornata: folio non risponde da qui.', folioNoApp: 'folio non è ancora stata aperta su questo dispositivo.', folioLoading: 'Leggo la nota...',
     folioMod: 'Modificata in folio: {d}', folioMade: 'Foglio creato in folio', folioWill: 'Nuovo Foglio, creato al salvataggio', folioChoose: 'Crea o collega', image: 'immagine',
     folioOpen: 'Apri in folio', folioNone: 'Nessun elemento legato a questa nota',
-    export: 'Esporta', exportTxt: 'Tutto o una parte: tipi, categorie, periodo', exFormat: 'Formato', exJson: 'Backup hora (.json)', exIcs: 'Calendario (.ics)',
-    exJsonTxt: 'Si ripristina in hora. Un file parziale si aggiunge ai dati che ci sono, senza sostituirli.', exIcsTxt: 'Per Google Calendar, Calendario di Apple, Outlook. Senza categorie e senza da fare.',
+    export: 'Esporta', exportTxt: 'Tutto o una parte: tipi, categorie, periodo', exFormat: 'Formato', exJson: 'Backup zenit (.json)', exIcs: 'Calendario (.ics)',
+    exJsonTxt: 'Si ripristina in zenit. Un file parziale si aggiunge ai dati che ci sono, senza sostituirli.', exIcsTxt: 'Per Google Calendar, Calendario di Apple, Outlook. Senza categorie e senza da fare.',
     exWhat: 'Cosa', exPeriod: 'Periodo', exAlways: 'Sempre', exFrom: 'Da una data in poi', exFromD: 'Dal {d}', exItems: 'Elementi: {n}', exTodos: 'giorni con da fare: {n}', exCats: 'categorie: {n}', exGo: 'Esporta',
     mergeQ: 'Aggiungere questi elementi?', mergeTxt: 'È un\'esportazione parziale: {n} elementi si aggiungono a quelli che hai (gli stessi elementi vengono aggiornati) e niente viene tolto.',
     dayPanel: 'Giorno scelto', nextDays: 'Prossimi giorni',
@@ -82,7 +82,14 @@ const STR = {
     sSync: 'Sincronizzazione', dbxNoKey: 'Pronta: manca la chiave dell\'app Dropbox', soon: 'presto', dbxLink: 'Collega Dropbox', dbxSync: 'Sincronizza', syncing: 'Sincronizzazione...',
     lastSync: 'Ultima: {d}', never: 'Mai', dbxUnlink: 'Scollega Dropbox', syncConflictQ: 'Dati diversi su Dropbox', syncConflictTxt: 'Sono cambiati sia qui sia su un altro dispositivo. Quali tieni?',
     useDbx: 'Usa Dropbox', useHere: 'Usa questi', syncOk: 'Sincronizzato', syncFail: 'Sincronizzazione non riuscita', newVer: 'Nuova versione {v}', reload: 'Ricarica', group: 'Gruppo', active: 'Attiva',
-    expData: 'Esporta', impData: 'Importa', gantt2: 'Attività', ganttTxt: 'Cronoprogramma per categorie'
+    expData: 'Esporta', impData: 'Importa', gantt2: 'Attività', ganttTxt: 'Cronoprogramma per categorie',
+    /* 2.0 */
+    copy: 'Copia', duplicate: 'Duplica', pasted: 'Incollato', duplicated: 'Duplicato', undo: 'Annulla', undone: 'Annullato', itemMenu: 'Azioni',
+    delSeriesQ: 'Eliminare un elemento che si ripete?', delSeriesTxt: 'Occorrenza di {d}: scegli cosa eliminare.', delOne: 'Solo questo', delNext: 'Questo e i successivi', delAll: 'Tutta la serie',
+    zoom: 'Zoom verticale', zoomTxt: 'Altezza delle ore (anche Ctrl + rotella sul calendario)', themeSwitch: 'Tema chiaro o scuro',
+    aiAsk: 'Interpreta con IA', aiBusy: 'Interpreto...', aiNoText: 'Scrivi o detta prima il testo', fromAi: 'Origine: IA',
+    aiNet: 'Servizio IA non raggiungibile: controlla la rete e riprova.', aiEmpty: 'L\'IA non ha riconosciuto elementi in questo testo.', aiFail: 'L\'IA non ha risposto come previsto',
+    aiCodeBad: 'Codice per l\'IA mancante o non valido: controllalo in Impostazioni, Dati.', aiCodeL: 'Codice per l\'IA', aiCodeTxt: 'Per "Interpreta con IA" nel Nuovo. Resta solo su questo dispositivo.', aiCodePh: 'codice'
   },
   en: {
     today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
@@ -109,7 +116,7 @@ const STR = {
     toAdd: 'To add', toAddTxt: 'Remove what you do not want, change category with a tap, then confirm.',
     fromLink: 'Source: link', fromPaste: 'Source: pasted text', fromIcs: 'Source: .ics file', nothingSaved: 'Nothing is saved until you confirm.',
     addN: 'Add {n}', added: '{n} items added', addedOne: 'Added', newTag: 'new', chosen: '{n} of {m} selected', noneFound: 'No items recognised',
-    sCats: 'Categories', sGantt: 'Timeline', sNotify: 'Alerts', sNotifyTxt: 'They work while hora is open.', sNotifyOn: 'Show alerts',
+    sCats: 'Categories', sGantt: 'Timeline', sNotify: 'Alerts', sNotifyTxt: 'They work while zenit is open.', sNotifyOn: 'Show alerts',
     sData: 'Data', expJson: 'Export backup (.json)', impJson: 'Restore backup', expIcs: 'Export calendar (.ics)', impIcs: 'Import calendar (.ics or Google .zip)',
     restoreQ: 'Restore the backup?', restoreTxt: 'It replaces all current items and categories.', restored: 'Backup restored', badFile: 'Invalid file',
     sLang: 'Language', sInfo: 'About', localTxt: 'Your data stays on this device.', micFallback: 'Use the keyboard microphone',
@@ -118,7 +125,7 @@ const STR = {
     alarm: 'Alarm', alarms: 'Alarms', toComplete: 'To complete', toCompleteTxt: 'Off: just an alert, no checkbox.',
     from: 'From', to: 'To', label: 'Label', alarmDays: 'Repeat', alarmOnce: 'Once: tap the days to repeat it',
     openAlarms: 'Open the phone alarms', alarmIos: 'On iPhone open the Clock app',
-    alarmNote: 'In the web app it rings only while hora is open: to wake up, also set the phone alarm.',
+    alarmNote: 'In the web app it rings only while zenit is open: to wake up, also set the phone alarm.',
     filter: 'Filter', types: 'Types', showAll: 'Show all', filterCatTxt: 'New items go into the first chosen category.',
     sSun: 'Sunrise and sunset', sSunOn: 'Show in the calendar', sSunTxt: 'Average line for the day or days you are viewing.',
     place: 'Place', myPos: 'Use my location', posHere: 'Current location', posFail: 'Location unavailable',
@@ -132,13 +139,13 @@ const STR = {
     editHere: 'Editing from this device', editTxt: 'Other connected devices can only view, until they take over.', showTips: 'Show suggested alarms',
     dateRange: 'Date range', rangeFrom: 'From', rangeTo: 'To', searchHint: 'Search text, go to a date or pick a range to see all items.', dbxSyncTxt: 'Aligns with the data on Dropbox. Happens on opening and every 5 minutes.',
     goDate: 'Go to date', splashSub: 'everything in its time', tapToEnter: 'Tap the screen to enter', copied: 'Copied',
-    aiImport: 'Import from another app', aiShort: 'With the help of an AI, e.g. Claude', aiTxt: 'For apps and planners without .ics export: an AI converts the data into hora\'s format.',
+    aiImport: 'Import from another app', aiShort: 'With the help of an AI, e.g. Claude', aiTxt: 'For apps and planners without .ics export: an AI converts the data into zenit\'s format.',
     aiStep1: 'Export or copy the data from the other app: file, text, even a photo.', aiStep2: 'Give the AI the data together with these instructions.', aiStep3: 'Paste here the block it returns, then check and confirm.',
     copyMd: 'Copy instructions', downloadMd: 'Download .md', pasteHere: 'Paste here', readBlock: 'Read and check',
     /* 1.7 */
     version: 'version {v}', wkShort: 'W', wkLong: 'Week {n}', todo: 'To do', todoEmpty: 'tap to add', todoPh: 'Add something to do', todoMove: 'Move the open ones to tomorrow ({n})',
     folioNote: 'Note in folio', folioTxt: 'A folio Page linked to this item: if it repeats, it is for the whole series. The Page stays in folio, in the "hora" Group.',
-    folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in hora', folioUsed: 'linked items: {n}',
+    folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in zenit', folioUsed: 'linked items: {n}',
     folioPaste: 'Link copied from folio', folioPasteTxt: 'In folio: Page menu, Copy link; then paste it here.', folioBad: 'This is not a folio link.',
     folioLink: 'Link', folioAdd: 'Add a note in folio', folioAddTxt: 'For notes, lists and documents about this item or the series', folioUnlink: 'Unlink the note',
     folioEdit: 'Edit here', folioSave: 'Save to folio', folioSaved: 'Note saved to folio', folioFail: 'folio did not save: open it and try again', folioRo: 'folio is read-only on this device',
@@ -147,8 +154,8 @@ const STR = {
     folioOff: 'Preview not updated: folio does not answer from here.', folioNoApp: 'folio has not been opened on this device yet.', folioLoading: 'Reading the note...',
     folioMod: 'Edited in folio: {d}', folioMade: 'Page created in folio', folioWill: 'New Page, created on save', folioChoose: 'Create or link', image: 'image',
     folioOpen: 'Open in folio', folioNone: 'No item is linked to this note',
-    export: 'Export', exportTxt: 'All or part: types, categories, period', exFormat: 'Format', exJson: 'hora backup (.json)', exIcs: 'Calendar (.ics)',
-    exJsonTxt: 'Restores in hora. A partial file is added to your data, without replacing it.', exIcsTxt: 'For Google Calendar, Apple Calendar, Outlook. No categories and no to-dos.',
+    export: 'Export', exportTxt: 'All or part: types, categories, period', exFormat: 'Format', exJson: 'zenit backup (.json)', exIcs: 'Calendar (.ics)',
+    exJsonTxt: 'Restores in zenit. A partial file is added to your data, without replacing it.', exIcsTxt: 'For Google Calendar, Apple Calendar, Outlook. No categories and no to-dos.',
     exWhat: 'What', exPeriod: 'Period', exAlways: 'All time', exFrom: 'From a date on', exFromD: 'From {d}', exItems: 'Items: {n}', exTodos: 'days with to-dos: {n}', exCats: 'categories: {n}', exGo: 'Export',
     mergeQ: 'Add these items?', mergeTxt: 'This is a partial export: {n} items are added to yours (the same items are updated) and nothing is removed.',
     dayPanel: 'Selected day', nextDays: 'Next days',
@@ -159,7 +166,14 @@ const STR = {
     sSync: 'Sync', dbxNoKey: 'Ready: the Dropbox app key is missing', soon: 'soon', dbxLink: 'Connect Dropbox', dbxSync: 'Sync', syncing: 'Syncing...',
     lastSync: 'Last: {d}', never: 'Never', dbxUnlink: 'Disconnect Dropbox', syncConflictQ: 'Different data on Dropbox', syncConflictTxt: 'Data changed both here and on another device. Which do you keep?',
     useDbx: 'Use Dropbox', useHere: 'Use these', syncOk: 'Synced', syncFail: 'Sync failed', newVer: 'New version {v}', reload: 'Reload', group: 'Group', active: 'On',
-    expData: 'Export', impData: 'Import', gantt2: 'Timeline', ganttTxt: 'Schedule by category'
+    expData: 'Export', impData: 'Import', gantt2: 'Timeline', ganttTxt: 'Schedule by category',
+    /* 2.0 */
+    copy: 'Copy', duplicate: 'Duplicate', pasted: 'Pasted', duplicated: 'Duplicated', undo: 'Undo', undone: 'Undone', itemMenu: 'Actions',
+    delSeriesQ: 'Delete a repeating item?', delSeriesTxt: 'Occurrence of {d}: choose what to delete.', delOne: 'Only this one', delNext: 'This and the following', delAll: 'The whole series',
+    zoom: 'Vertical zoom', zoomTxt: 'Hour height (also Ctrl + wheel over the calendar)', themeSwitch: 'Light or dark theme',
+    aiAsk: 'Interpret with AI', aiBusy: 'Interpreting...', aiNoText: 'Type or dictate the text first', fromAi: 'Source: AI',
+    aiNet: 'AI service unreachable: check the network and try again.', aiEmpty: 'The AI did not recognise any item in this text.', aiFail: 'The AI did not answer as expected',
+    aiCodeBad: 'AI code missing or not valid: check it in Settings, Data.', aiCodeL: 'AI code', aiCodeTxt: 'For "Interpret with AI" in New. It stays on this device only.', aiCodePh: 'code'
   }
 };
 let LANG = 'it';
@@ -248,9 +262,9 @@ let THEME = 'light';
 export const setTheme = (th) => { THEME = th === 'dark' ? 'dark' : 'light'; };
 export const isDark = () => THEME === 'dark';
 export const tones = (hex) => (THEME === 'dark'
-  ? { c: mix(hex, '#FFFFFF', 0.12), tint: mix(hex, '#16232B', 0.7), ink: mix(hex, '#FFFFFF', 0.55) }
-  : { c: hex, tint: mix(hex, '#FFFFFF', 0.82), ink: mix(hex, '#0E1D2A', 0.45) });
-export const noneTone = () => (THEME === 'dark' ? { c: '#7F8D96', tint: '#23313A', ink: '#C3CDD2' } : { c: '#8A979F', tint: '#E8ECEE', ink: '#3C4952' });
+  ? { c: mix(hex, '#FFFFFF', 0.12), tint: mix(hex, '#181B21', 0.7), ink: mix(hex, '#FFFFFF', 0.55) }
+  : { c: hex, tint: mix(hex, '#FFFFFF', 0.82), ink: mix(hex, '#232936', 0.45) });
+export const noneTone = () => (THEME === 'dark' ? { c: '#858C99', tint: '#262B33', ink: '#C9CDD5' } : { c: '#8A92A0', tint: '#E8EBF0', ink: '#3F4756' });
 export const colorHex = (id) => PAL[id] || PAL.verderame;
 
 /* ============ Icone (tratto, griglia 24) ============ */
@@ -347,7 +361,7 @@ const UI = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14', upload: 'M12 16V5M7 10l5-5 5 5M5 20h14',
   swipe: 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4', tag: 'M3 12V4h8l10 10-8 8zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5', help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5',
-  done: 'M4 5h16v14H4zM8 12l3 3 5-6', star: 'M12 3.5l2.6 5.4 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.9z', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tap: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1.2a2 2 0 0 1 1.4 2.3L17 19a2 2 0 0 1-2 1.6h-4.2a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', cloud: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18zM12 11v6M9.5 14.5L12 17l2.5-2.5', ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z', copy: 'M8 8h11v12H8zM5 16V4h11', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01', type: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
+  done: 'M4 5h16v14H4zM8 12l3 3 5-6', star: 'M12 3.5l2.6 5.4 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.9z', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tap: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1.2a2 2 0 0 1 1.4 2.3L17 19a2 2 0 0 1-2 1.6h-4.2a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', cloud: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18zM12 11v6M9.5 14.5L12 17l2.5-2.5', ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z', copy: 'M8 8h11v12H8zM5 16V4h11', paste: 'M9 4H6v16h12V4h-3M9 3h6v3H9zM9 11h6M9 15h4', zoom: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01', type: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
 };
 export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: color === 'currentColor' ? undefined : { color } };
@@ -359,14 +373,33 @@ export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   return <svg {...common}><path d={UI[n]} /></svg>;
 }
 
-/* Marchio: la settimana, sette giorni come colonne; oggi pieno, con il punto ottone sopra */
-const MK_H = [14, 20, 16, 24, 18, 12, 10];
-export function Mark({ size = 26, dark = false, anim = false }) {
-  const c = dark ? '#54B7A9' : '#2F9184', sun = dark ? '#E0B063' : '#C99A4E';
+/* Marchio zenit: scritta in tracciati (Outfit 300, t ridisegnata); il punto della i è il sole, con due cerchi */
+export const SUN = '#F2A541';
+const ZL = 'M3 -3.9 32.6 -43.2H41L11.3 -3.9ZM3 0V-3.9L9.1 -6.4H40.4V0ZM4.7 -40.7V-47H41V-43.2L34.4 -40.7Z M74 1Q66.9 1 61.3 -2.2Q55.7 -5.4 52.5 -11Q49.2 -16.6 49.2 -23.6Q49.2 -30.5 52.4 -36Q55.6 -41.6 61.1 -44.8Q66.6 -48 73.4 -48Q79.8 -48 84.8 -45.1Q89.7 -42.2 92.5 -37Q95.4 -31.9 95.4 -25.2Q95.4 -24.4 95.2 -23.4Q95.2 -22.3 94.9 -20.9H54.2V-26.9H91.1L88.6 -24.7Q88.7 -29.9 86.8 -33.6Q85 -37.4 81.5 -39.4Q78.1 -41.5 73.2 -41.5Q68.1 -41.5 64.3 -39.3Q60.5 -37.1 58.3 -33.1Q56.2 -29.2 56.2 -23.8Q56.2 -18.4 58.4 -14.2Q60.7 -10.2 64.7 -7.9Q68.8 -5.6 74.1 -5.6Q78.3 -5.6 82 -7.2Q85.6 -8.7 88.1 -11.8L92.6 -7.2Q89.3 -3.2 84.4 -1.1Q79.6 1 74 1Z M142.3 0V-27.6Q142.3 -33.8 138.6 -37.6Q134.9 -41.5 129 -41.5Q124.9 -41.5 121.8 -39.7Q118.7 -37.9 116.9 -34.8Q115.1 -31.7 115.1 -27.7L111.9 -29.5Q111.9 -34.8 114.4 -39Q116.8 -43.2 121.1 -45.6Q125.4 -48 130.9 -48Q136.3 -48 140.5 -45.4Q144.7 -42.8 147 -38.4Q149.3 -34 149.3 -28.8V0ZM108 0V-47H115.1V0Z M164.5 0V-47H171.6V0Z';
+const ZL_BOX = { full: '-30 -119.5 272.6 137.5', tight: '-2 -101 216 104.5' };
+/* Mark: solo il sole. Sotto i 32 px un cerchio solo, più marcato */
+export function Mark({ size = 26, className }) {
+  const small = size < 32;
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={anim ? 'mk' : undefined}>
-      {MK_H.map((h, i) => <rect key={i} className="mk-b" style={anim ? { animationDelay: (0.1 + i * 0.09).toFixed(2) + 's' } : undefined} x={7.2 + i * 5} y={41 - h} width="3.6" height={h} rx="1.8" fill={c} fillOpacity={i === 3 ? 1 : 0.5} />)}
-      <circle className="mk-sun" cx="24" cy="11" r="3.4" fill={sun} />
+    <svg width={size} height={size} viewBox={small ? '-24.64 -24.64 49.28 49.28' : '-30 -30 60 60'} aria-hidden="true" className={'zl zl-m' + (className ? ' ' + className : '')}>
+      {small ? <circle r="19" fill="none" stroke={SUN} strokeWidth="2" opacity=".4" />
+        : <g fill="none" stroke={SUN} strokeWidth="1.6"><circle r="15.2" opacity=".4" /><circle r="24.2" opacity=".18" /></g>}
+      <circle r={small ? 9 : 7.2} fill={SUN} />
+    </svg>
+  );
+}
+/* Logo: h = altezza in px. tight = un solo cerchio e margini stretti (barra in alto); arc = l'arco dello splash */
+export function Logo({ h = 36, tight = false, arc = false, className }) {
+  const vb = tight ? ZL_BOX.tight : ZL_BOX.full, [, , bw, bh] = vb.split(' ').map(Number);
+  return (
+    <svg height={h} width={Math.round((h * bw / bh) * 10) / 10} viewBox={vb} role="img" aria-label="zenit" className={'zl zl-w' + (className ? ' ' + className : '')}>
+      {arc && <path className="zl-arc" d="M-20 -32.9A187.9 49.4 0 0 1 226.6 -79.8" fill="none" strokeWidth="2" strokeLinecap="round" />}
+      <path d={ZL} fill="currentColor" />
+      <path d="M183.1 -47H209.1V-40.6H183.1Z" fill="currentColor" />
+      <path d="M190.6 -47V-12.5A9 9 0 0 0 199.6 -3.5H210.6" fill="none" stroke="currentColor" strokeWidth="7" />
+      <circle className="zl-r zl-r1" cx="167.9" cy="-82.3" r="15.2" fill="none" stroke={SUN} strokeWidth={tight ? 2.2 : 1.6} opacity=".4" />
+      {!tight && <circle className="zl-r zl-r2" cx="167.9" cy="-82.3" r="24.2" fill="none" stroke={SUN} strokeWidth="1.6" opacity=".18" />}
+      <circle className="zl-sun" cx="167.9" cy="-82.3" r="7.2" fill={SUN} />
     </svg>
   );
 }

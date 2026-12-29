@@ -131,7 +131,7 @@ function CatsScreen({ st, onBack, onEdit, onNew, onSetCats }) {
         {drag && drag.ind != null && <div className="drop-ind" style={{ top: drag.ind - 1 }} />}
       </div>
       <div className="unas"><span>{t('unassigned')}</span><span className="num">{unassigned}</span></div>
-      <div className="pad-x"><button className="btn wide" onClick={onNew}><UIcon n="plus" size={18} color="var(--tealInk)" />{t('newCat')}</button></div>
+      <div className="pad-x"><button className="btn wide" onClick={onNew}><UIcon n="plus" size={18} color="var(--accInk)" />{t('newCat')}</button></div>
     </Screen>
   );
 }

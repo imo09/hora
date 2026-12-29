@@ -22,8 +22,8 @@ function layoutDay(list) {
   return out;
 }
 const gridBg = (h) => h >= 96
-  ? { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px), linear-gradient(to bottom, #EEF0EE 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
-  : { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
+  ? { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line2) 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
+  : { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
 
 /* r: fascia libera a destra (px) per poter toccare e creare anche accanto agli elementi */
 const laneBox = (lane, nl, span, r = 0) => (r
@@ -72,7 +72,7 @@ function AlarmLine({ o, start, hourH, ghost, selected, faded }) {
 const ALARM_C = 'var(--alarm)';
 const Block = (p) => (p.o.it.type === 'evento' ? <EvBlock {...p} /> : p.o.it.type === 'sveglia' ? <AlarmLine {...p} /> : <RemRow {...p} />);
 
-function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hourH, setHourH, commitHourH, onOpen, onSave, onToggle, onShift, onPinchDays, onSwipe, onVisible, onNewAt, nonce, draft, setDraft }) {
+function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hourH, setHourH, commitHourH, onOpen, onSave, onToggle, onShift, onPinchDays, onSwipe, onVisible, onNewAt, nonce, draft, setDraft, selApi, onCtx }) {
   const today = todayStr();
   const scRef = useRef(null), colsRef = useRef(null), topRef = useRef(null);
   const [sel, setSel] = useState(null);
@@ -107,7 +107,9 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
   }), [occ, dates, remMin]);
 
   const R = useRef({});
-  R.current = { dates, anchor, sx, colW, occ, hourH, sel, draft, onOpen, onSave, onShift, onPinchDays, onSwipe, onVisible, onNewAt, setHourH, commitHourH, setSel, setDraft, setAdDrag };
+  R.current = { dates, anchor, sx, colW, occ, hourH, sel, draft, onOpen, onSave, onShift, onPinchDays, onSwipe, onVisible, onNewAt, onCtx, setHourH, commitHourH, setSel, setDraft, setAdDrag };
+  /* elemento selezionato, per copia, incolla ed elimina da tastiera */
+  if (selApi) selApi.current = { occ: sel ? occ.find((o) => o.key === sel) || null : null, setSel };
 
   useLayoutEffect(() => {
     const el = scRef.current;
@@ -315,6 +317,7 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
       if (lp && (Math.abs(tc.clientX - lp.x) > 8 || Math.abs(tc.clientY - lp.y) > 8)) cancelLP();
     };
     const onTE = (e) => {
+      lastTouch = Date.now();
       if (pinch) { if (e.touches.length < 2) { if (pinch.axis === 'v') R.current.commitHourH(); pinch = null; } return; }
       if (dg) { e.preventDefault(); finish(); sw = null; return; }
       if (adg) { e.preventDefault(); adEnd(); sw = null; return; }
@@ -359,7 +362,27 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
     const onMU = () => {
       if (dg) { finish(); return; }
       if (adg) { adEnd(); return; }
-      if (md) { const m0 = md; md = null; if (!m0.ad) tap(m0.key, m0.x, m0.y, m0.inCols); }
+      if (md) {
+        const m0 = md; md = null;
+        if (m0.ad) return;
+        // col mouse l'elemento aperto resta selezionato: alla chiusura si può copiare, eliminare o trascinare
+        const o = m0.key && findOcc(m0.key);
+        if (o && !o.draft) R.current.setSel(o.key);
+        tap(m0.key, m0.x, m0.y, m0.inCols);
+      }
+    };
+    /* clic destro: menu dell'elemento o della cella; su touch la pressione lunga resta quella di sempre */
+    const onCM = (e) => {
+      e.preventDefault();
+      if (Date.now() - lastTouch < 1500 || dg || adg || !R.current.onCtx) return;
+      md = null;
+      const adEl = e.target.closest('[data-ad]'), evEl = e.target.closest('[data-key]');
+      const o = findOcc(adEl ? adEl.dataset.ad : evEl ? evEl.dataset.key : null);
+      if (o && !o.draft) { R.current.setSel(o.key); R.current.onCtx({ x: e.clientX, y: e.clientY, occ: o }); return; }
+      const inCols = !!e.target.closest('.g-cols');
+      if (!inCols && !e.target.closest('.ad-area')) return;
+      const m = inCols ? minAt(e.clientY) : -1;
+      R.current.onCtx({ x: e.clientX, y: e.clientY, cell: { date: R.current.dates[colAt(e.clientX)], start: m >= 0 && m < 1440 ? Math.floor(m / SNAP) * SNAP : null } });
     };
     const onWheel = (e) => {
       if (!e.ctrlKey) return;
@@ -380,13 +403,14 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
     window.addEventListener('mousemove', onMM);
     window.addEventListener('mouseup', onMU);
     el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('contextmenu', onCM);
     return () => {
       clearInterval(auto); clearEdge(); cancelLP(); cancelAD(); clearTimeout(scT);
       el.removeEventListener('touchstart', onTS); el.removeEventListener('touchmove', onTM);
       el.removeEventListener('touchend', onTE); el.removeEventListener('touchcancel', onTE);
       el.removeEventListener('mousedown', onMD); el.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMM); window.removeEventListener('mouseup', onMU);
-      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('wheel', onWheel); el.removeEventListener('contextmenu', onCM);
     };
   }, []);
 
@@ -450,7 +474,7 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
                       const done = isDone(o.it, o.date);
                       const dl = adDrag && adDrag.key === o.key ? adDrag.delta : 0;
                       return (
-                        <button key={o.key} data-ad={o.key} className={'ad-chip' + (o.date < dates[0] ? ' cut-l' : '') + (o.end > dates[n - 1] ? ' cut-r' : '') + (adDrag && adDrag.key === o.key ? ' lift' : '')}
+                        <button key={o.key} data-ad={o.key} className={'ad-chip' + (o.date < dates[0] ? ' cut-l' : '') + (o.end > dates[n - 1] ? ' cut-r' : '') + (adDrag && adDrag.key === o.key ? ' lift' : '') + (sel === o.key ? ' sel' : '')}
                           onClick={() => { if (Date.now() - (R.current.noClick || 0) > 500) onOpen(o); }}
                           style={{ top: r * 25, left: `calc(${((i + dl) / n) * 100}% + 1px)`, width: `calc(${((j - i + 1) / n) * 100}% - 3px)`, background: tn.tint, color: tn.ink, borderColor: tn.c }}>
                           {o.it.type === 'promemoria' && <TypeShape type="promemoria" only={o.it.onlyAlert} color={tn.c} done={done} size={10} />}
@@ -502,7 +526,7 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
 
 /* ============ Mese ============ */
 const M_WEEKS = 26;
-function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, onOpen, onToggle, onOpenDay, onPinchOut, onSwipe, onVisible, side, short, extra }) {
+function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, onOpen, onToggle, onOpenDay, onPinchOut, onSwipe, onVisible, side, short, extra, onCtx }) {
   const today = todayStr();
   const ms = monthStart(anchor);
   // a scorrimento continuo: mezzo anno di settimane prima e dopo il mese guardato
@@ -520,7 +544,9 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
     return m;
   }, [st.items, days, pass]);
   const ref = useRef(null), scRef = useRef(null);
-  const lastTap = useRef({ d: null, t: 0 });
+  const lastTap = useRef({ d: null, t: 0 }), lastTouch = useRef(0);
+  /* clic destro (solo mouse): menu del giorno o dell'elemento */
+  const ctxOf = (what) => (e) => { e.preventDefault(); if (onCtx && Date.now() - lastTouch.current > 1500) onCtx({ x: e.clientX, y: e.clientY, ...what }); };
   const R = useRef({});
   R.current = { setTitles, onPinchOut, onSwipe, titles, onVisible, gStart, ms };
   // scorrimento continuo: la settimana in alto resta ferma quando cambia il mese guardato
@@ -553,6 +579,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
     const el = ref.current;
     let p = null, sw = null, last = null;
     const ts = (e) => {
+      lastTouch.current = Date.now();
       if (e.touches.length === 1) { sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; last = { ...sw }; return; }
       sw = null;
       if (e.touches.length !== 2) return;
@@ -575,6 +602,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
       }
     };
     const te = (e) => {
+      lastTouch.current = Date.now();
       if (e.touches.length < 2) p = null;
       if (sw && last && !e.touches.length) {
         const dx = last.x - sw.x, dy = last.y - sw.y;
@@ -623,7 +651,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
           const out = d.slice(0, 7) !== ms.slice(0, 7);
           const wk = wd(d) === 0 ? <span key={'w' + d} className="m-wk" title={t('wkLong', { n: isoWeek(d) })}>{isoWeek(d)}</span> : null;
           return [wk, (
-            <button key={d} className={'m-cell' + (out ? ' out' : '') + (d === anchor ? ' sel' : '') + (wd(d) > 4 || hol[d] ? ' we' : '') + (hol[d] ? ' hol' : '')} aria-label={fmtFull(d) + (hol[d] ? ' - ' + hol[d] : '')} title={hol[d] || undefined} onClick={() => tapDay(d)}>
+            <button key={d} className={'m-cell' + (out ? ' out' : '') + (d === anchor ? ' sel' : '') + (wd(d) > 4 || hol[d] ? ' we' : '') + (hol[d] ? ' hol' : '')} aria-label={fmtFull(d) + (hol[d] ? ' - ' + hol[d] : '')} title={hol[d] || undefined} onClick={() => tapDay(d)} onContextMenu={ctxOf({ cell: { date: d, start: null } })}>
               {free && dnum(d) === 1 && <span className="m-mo">{mab(d)}</span>}
               <span className={'m-n' + (d === today ? ' today' : '')}>{dnum(d)}</span>
               {showTitles ? (
@@ -653,7 +681,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
           const done = isDone(it, o.date);
           const check = it.type === 'promemoria' && !it.onlyAlert;
           return (
-            <div key={o.key} className="m-row">
+            <div key={o.key} className="m-row" onContextMenu={ctxOf({ occ: o })}>
               <span className="m-time">{it.start != null && (o.date === anchor) ? fmtTime(it.start) : it.start != null ? '' : t('allDayShort')}</span>
               {check
                 ? <button className="chk" aria-label={t('markDone') + ': ' + it.title} onClick={() => onToggle(it, o.date)}><TypeShape type="promemoria" color={tn.c} done={done} size={15} /></button>

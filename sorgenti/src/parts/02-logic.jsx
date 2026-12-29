@@ -38,10 +38,12 @@ export const PLACES = [
 ];
 export const DEFAULT_SUN = { on: true, name: 'Roma', lat: 41.9, lon: 12.5 };
 
-/* dati: chiave di hora, con ripresa automatica dei dati di marea sullo stesso indirizzo */
-const KEY = 'hora.v1', OLD_KEY = 'marea.v1';
+/* chiavi locali: zenit.*; sullo stesso indirizzo si riprendono da sole quelle di hora (e i dati di marea) */
+export const lsGet = (k) => { try { const v = localStorage.getItem('zenit.' + k); return v != null ? v : localStorage.getItem('hora.' + k); } catch (e) { return null; } };
+export const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem('zenit.' + k); else localStorage.setItem('zenit.' + k, v); return true; } catch (e) { return false; } };
+const KEY = 'zenit.v1', OLD_KEYS = ['hora.v1', 'marea.v1'];
 export function loadState() {
-  try { const s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (!s) return null; const o = JSON.parse(s); return o && o.items && o.cats ? o : null; } catch (e) { return null; }
+  try { const s = [KEY, ...OLD_KEYS].map((k) => localStorage.getItem(k)).find(Boolean); if (!s) return null; const o = JSON.parse(s); return o && o.items && o.cats ? o : null; } catch (e) { return null; }
 }
 export function saveState(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; } }
 
@@ -126,6 +128,79 @@ export function shiftItem(it, delta) {
   const r = it.repeat || NO_REPEAT;
   const repeat = r.f === 'week' && r.days && r.days.length ? { ...r, days: r.days.map((d) => (((d + delta) % 7) + 7) % 7) } : r;
   return { ...it, date: addDays(it.date, delta), endDate: it.endDate ? addDays(it.endDate, delta) : null, repeat };
+}
+
+/* ============ Serie ripetute: togliere un'occorrenza o chiudere la serie ============ */
+export const isRepeating = (it) => !!(it.repeat && it.repeat.f && it.repeat.f !== 'none');
+/* vero se d è davvero un giorno della serie */
+export const isOccurrence = (it, d) => !!d && occurrences(it, d, d).includes(d);
+/* solo questo: la serie salta quel giorno (nel file .ics diventa EXDATE); null se non resta niente */
+export function skipOcc(it, d) {
+  const r = it.repeat || NO_REPEAT;
+  const dd = { ...(it.doneDates || {}) };
+  delete dd[d];
+  const next = { ...it, doneDates: dd, repeat: { ...r, skip: [...new Set([...(r.skip || []), d])].sort() } };
+  return r.until && !occurrences(next, next.date, r.until).length ? null : next;
+}
+/* questo e i successivi: la serie finisce all'occorrenza precedente; null se d è la prima */
+export function cutSeries(it, d) {
+  const r = it.repeat || NO_REPEAT, prev = addDays(d, -1);
+  if (prev < it.date) return null;
+  const before = occurrences({ ...it, endDate: null, repeat: { ...r, until: prev } }, it.date, prev);
+  return before.length ? { ...it, repeat: { ...r, until: before[before.length - 1] } } : null;
+}
+/* copia di un elemento o di un'occorrenza: elemento singolo, senza ripetizione e senza nota di folio;
+   at = { date, start } la sposta a un altro giorno e, se ha un orario, a un'altra ora */
+export function copyOcc(it, d, at) {
+  const { folio, icsUid, ...rest } = it;
+  const date = (at && at.date) || d || it.date;
+  const n = { ...rest, id: uid(), date, endDate: it.endDate ? addDays(date, spanDays(it)) : null, repeat: { ...NO_REPEAT }, doneDates: {}, created: Date.now() };
+  if (at && at.start != null && it.start != null) {
+    const dur = it.type === 'evento' && !isTimedMulti(it) ? Math.max(15, (it.end ?? it.start + 60) - it.start) : 0;
+    n.start = Math.max(0, Math.min(at.start, 1440 - Math.max(dur, 15)));
+    if (it.type === 'evento') n.end = isTimedMulti(it) ? it.end : n.start + dur;
+  }
+  return n;
+}
+
+/* ============ Ultima vista, salvata sul dispositivo ============ */
+export const WIDE_W = 760, DESK_W = 1180;
+/* vista di partenza: l'ultima usata; al primo accesso Settimana sugli schermi larghi, altrimenti Giorno */
+export function initialView(saved, vw) {
+  if (saved && ['grid', 'month', 'gantt'].includes(saved.view)) return { view: saved.view, days: [1, 3, 5, 7].includes(saved.days) ? saved.days : 1 };
+  return { view: 'grid', days: vw >= DESK_W ? 7 : 1 };
+}
+export function loadView() { try { return JSON.parse(lsGet('view')); } catch (e) { return null; } }
+export function saveView(view, days) { lsSet('view', JSON.stringify({ view, days })); }
+/* giorno di partenza di una vista: 5 giorni da lunedì (nel fine settimana, la settimana che arriva) */
+export const anchorFor = (days, d, weekStart) => (days === 5 ? (wd(d) > 4 ? addDays(startOfWeek(d), 7) : startOfWeek(d)) : days === 7 && weekStart ? startOfWeek(d) : d);
+
+/* ============ Inserimento con l'IA: il testo va a un servizio che risponde con un blocco #zenit ============ */
+export const AI_URL = 'https://zenit.nautargo.workers.dev/interpreta';
+/* codice di accesso al servizio: resta su questo dispositivo, fuori dai dati sincronizzati e dai backup */
+export const aiCode = () => { return lsGet('ai') || ''; };
+export const setAiCode = (v) => { lsSet('ai', v || null); };
+export function aiPayload(text, cats, lang = 'it', today = todayStr()) {
+  const tree = cats.filter((c) => !c.parent).sort(byOrder).flatMap((c) => [c, ...cats.filter((x) => x.parent === c.id).sort(byOrder)]);
+  return { text, today, weekday: (WD_LONG[lang] || WD_LONG.it)[wd(today)], categories: tree.map((c) => (c.parent ? `${catOf(cats, c.parent).name} › ${c.name}` : c.name)), lang: STR[lang] ? lang : 'it' };
+}
+/* risposta { block } oppure { error }; l'errore porta un codice: net (rete), empty (niente), bad (rifiuto del servizio) */
+export async function aiInterpret(text, cats, lang) {
+  const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
+  if (typeof fetch !== 'function') throw fail('net');
+  const code = aiCode();
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
+  let r = null, j = null;
+  try {
+    r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Zenit-Code': code } : null) }, body: JSON.stringify(aiPayload(text, cats, lang)), signal: ctl ? ctl.signal : undefined });
+  } catch (e) { throw fail('net'); } finally { clearTimeout(tm); }
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (j && j.error) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad', String(j.error));
+  if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad');
+  const block = j && typeof j.block === 'string' ? j.block.trim() : '';
+  if (!block) throw fail('empty');
+  return block;
 }
 
 /* ============ Interprete del testo e della voce (italiano) ============
@@ -494,7 +569,7 @@ export const voiceSave = (s) => { const m = s.match(/^(.*?)[\s,.]+(?:salva|confe
 export function looksLikeBlock(text) {
   const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (!lines.length) return false;
-  if (/^#(hora|marea)/i.test(lines[0])) return true;
+  if (/^#(zenit|hora|marea)/i.test(lines[0])) return true;
   return lines.filter((l) => l.includes('|')).length >= 2;
 }
 const LINE_DT = /^(\d{4})-(\d{2})-(\d{2})|^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/;
@@ -579,10 +654,10 @@ const icsDT = (s, m) => `${icsDate(s)}T${pad(Math.floor(m / 60) % 24)}${pad(m % 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const FREQ = { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' };
 export function toICS(items, cats) {
-  const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nautargo//hora ' + VERSION + '//IT', 'CALSCALE:GREGORIAN'];
+  const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nautargo//zenit ' + VERSION + '//IT', 'CALSCALE:GREGORIAN'];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   for (const it of items) {
-    L2.push('BEGIN:VEVENT', `UID:${it.icsUid || it.id + '@hora.nautargo.com'}`, `DTSTAMP:${stamp}`, `SUMMARY:${icsEsc(it.title)}`);
+    L2.push('BEGIN:VEVENT', `UID:${it.icsUid || it.id + '@zenit.nautargo.com'}`, `DTSTAMP:${stamp}`, `SUMMARY:${icsEsc(it.title)}`);
     if (it.start == null) {
       L2.push(`DTSTART;VALUE=DATE:${icsDate(it.date)}`, `DTEND;VALUE=DATE:${icsDate(addDays(it.endDate || it.date, 1))}`);
     } else if (isTimedMulti(it)) {
@@ -605,8 +680,8 @@ export function toICS(items, cats) {
     if (it.link) L2.push(`URL:${icsEsc(it.link)}`);
     if (it.notes) L2.push(`DESCRIPTION:${icsEsc(it.notes)}`);
     if (it.cat) L2.push(`CATEGORIES:${icsEsc(catLabel(cats, it.cat))}`);
-    if (it.type !== 'evento') L2.push('X-HORA-TYPE:' + it.type);
-    if (it.onlyAlert) L2.push('X-HORA-ONLYALERT:1');
+    if (it.type !== 'evento') L2.push('X-ZENIT-TYPE:' + it.type);
+    if (it.onlyAlert) L2.push('X-ZENIT-ONLYALERT:1');
     if (it.alert != null) L2.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(it.title)}`, `TRIGGER:-PT${it.alert}M`, 'END:VALARM');
     L2.push('END:VEVENT');
   }
@@ -662,14 +737,14 @@ export function parseICS(text, calFallback = '') {
     const s = c.DTSTART && icsWhen(c.DTSTART.v, c.DTSTART.p);
     if (!s || !c.SUMMARY) continue;
     const cancelled = c.STATUS && /CANCELLED/i.test(c.STATUS.v);
-    const kind = ((c['X-HORA-TYPE'] || c['X-MAREA-TYPE'] || {}).v || '').toLowerCase();
+    const kind = ((c['X-ZENIT-TYPE'] || c['X-HORA-TYPE'] || c['X-MAREA-TYPE'] || {}).v || '').toLowerCase();
     const type = /promemoria/.test(kind) ? 'promemoria' : /sveglia/.test(kind) ? 'sveglia' : 'evento';
     const d = {
       type, title: icsUnesc(c.SUMMARY.v), date: s.date, endDate: null, start: s.min, end: null, alert: c.alarm ?? null, repeat: { ...NO_REPEAT },
       address: icsUnesc(c.LOCATION && c.LOCATION.v), link: icsUnesc(c.URL && c.URL.v), notes: icsUnesc(c.DESCRIPTION && c.DESCRIPTION.v),
       catPath: type === 'sveglia' ? '' : c.CATEGORIES ? icsUnesc(c.CATEGORIES.v).split(',')[0] : calCat, icsUid: c.UID ? c.UID.v : null
     };
-    if (c['X-HORA-ONLYALERT']) d.onlyAlert = true;
+    if (c['X-ZENIT-ONLYALERT'] || c['X-HORA-ONLYALERT']) d.onlyAlert = true;
     let e = c.DTEND && icsWhen(c.DTEND.v, c.DTEND.p);
     if (!e && c.DURATION && s.min != null) { const m = durMin(c.DURATION.v); if (m != null) { const tot = s.min + m; e = { date: addDays(s.date, Math.floor(tot / 1440)), min: tot % 1440 }; } }
     if (e) {

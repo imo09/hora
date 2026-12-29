@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 const errors = [];
 const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
     w.console.error = (...a) => errors.push(a.join(' '));
     w.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -26,12 +26,12 @@ const type = (el, v) => {
   el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 };
 const mouse = (el, kind, x, y, target = el) => target.dispatchEvent(new w.MouseEvent(kind, { bubbles: true, clientX: x, clientY: y, button: 0 }));
-const store = () => JSON.parse(w.localStorage.getItem('hora.v1'));
+const store = () => JSON.parse(w.localStorage.getItem('zenit.v1'));
 let n = 0;
 const ok = (name) => { n++; console.log('  ok', name); };
 
 await wait(150);
-assert.ok($('.splash'), 'splash'); assert.ok($('.sp-word').textContent === 'hora');
+assert.ok($('.splash'), 'splash'); assert.ok($('.splash svg.sp-logo[aria-label="zenit"] .zl-arc'), 'logo con arco');
 click($('.splash')); await wait(450);
 assert.ok(!$('.splash')); ok('splash e chiusura');
 assert.ok($('.hdr1 .tabs') && $('.hdr2 h1') && $('.fab'), 'intestazione a due righe e pulsante +');
@@ -217,9 +217,9 @@ assert.ok(!$$('.gt-row').some((r) => r.textContent.includes('Sveglia')), 'svegli
 click(byText('.seg.sm button', 'Mesi')); await wait();
 assert.equal($$('.gh-mm').length, 48); ok('scala mesi (4 anni, scorrimento infinito)');
 assert.ok(!$('button[aria-label="Successivo"]') && $('.ctl.today'), 'Attività: senza frecce, con Oggi e le sue opzioni');
-const td = $('.ctl.today');
-td.dispatchEvent(new w.Event('pointerdown', { bubbles: true })); await wait(560); td.dispatchEvent(new w.Event('pointerup', { bubbles: true })); await wait();
-click(byText('.list.menu .li', 'Vai a data')); await wait();
+// 2.0: su schermo largo (qui 1024 px) le opzioni di Oggi sono tasti separati nella barra
+assert.ok(!$('.ctl.today .corner') && byText('.hdr2 .ctl.lab', 'Cerca'), 'barra estesa');
+click(byText('.hdr2 .ctl.lab', 'Vai a data')); await wait();
 click(byText('.dp-grid button', '2027')); await wait();
 click(byText('.dp-grid button', 'Mar')); await wait();
 click($$('.dp-grid button').find((b) => b.textContent === '10')); await wait();

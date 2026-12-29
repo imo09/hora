@@ -1,5 +1,5 @@
 #!/bin/sh
-# esegue build e tutti i test di hora (fuso di Roma, come sul telefono)
+# esegue build e tutti i test di zenit (fuso di Roma, come sul telefono)
 set -e
 cd "$(dirname "$0")/.."
 export TZ=Europe/Rome
@@ -15,3 +15,5 @@ node test/v16.test.mjs
 node test/v17.test.mjs
 node test/v18.test.mjs
 node test/v19.test.mjs
+npx esbuild test/v20.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=build/v20.test.mjs --log-level=warning --define:process.env.NODE_ENV='"production"'
+node build/v20.test.mjs

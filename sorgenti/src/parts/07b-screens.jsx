@@ -1,15 +1,15 @@
 
 /* ============ Importare da un'altra app con l'IA ============ */
-const AI_GUIDE = `# Istruzioni per l'IA: dati di calendario verso hora
+const AI_GUIDE = `# Istruzioni per l'IA: dati di calendario verso zenit
 
-Converti i dati che ti allego (export di un'altra app, testo copiato, foglio, foto di un'agenda) in un blocco di testo che hora sa leggere. Rispondi solo con il blocco, dentro un unico riquadro di codice, senza commenti.
+Converti i dati che ti allego (export di un'altra app, testo copiato, foglio, foto di un'agenda) in un blocco di testo che zenit sa leggere. Rispondi solo con il blocco, dentro un unico riquadro di codice, senza commenti.
 
 ## Formato
 
-Prima riga: \`#hora\`. Poi una riga per ogni elemento, campi separati da \` | \`:
+Prima riga: \`#zenit\`. Poi una riga per ogni elemento, campi separati da \` | \`:
 
 \`\`\`
-#hora
+#zenit
 13/10 07:00-07:45 | Corsa | evento | Personale | ripete mar gio sab
 14/10 18:30 | Spesa | promemoria | Casa | avviso 30 minuti
 23/10-25/10 | Lisbona | evento | Personale › Viaggio Lisbona | link: https://...
@@ -35,13 +35,13 @@ Prima riga: \`#hora\`. Poi una riga per ogni elemento, campi separati da \` | \`
 
 ## Dopo
 
-Copia il blocco e incollalo in hora: Impostazioni > Dati > Importa da un'altra app (riquadro "Incolla qui"), oppure nel campo "Scrivi o detta" del Nuovo. hora mostra l'elenco "Da aggiungere": controlla e conferma.
+Copia il blocco e incollalo in zenit: Impostazioni > Dati > Importa da un'altra app (riquadro "Incolla qui"), oppure nel campo "Scrivi o detta" del Nuovo. zenit mostra l'elenco "Da aggiungere": controlla e conferma.
 `;
 function AiImportScreen({ onBack, onRead, toast }) {
   const [txt, setTxt] = useState('');
   const copy = async () => {
     try { await navigator.clipboard.writeText(AI_GUIDE); toast(t('copied')); }
-    catch (e) { download('hora-istruzioni-ia.md', AI_GUIDE, 'text/markdown'); }
+    catch (e) { download('zenit-istruzioni-ia.md', AI_GUIDE, 'text/markdown'); }
   };
   return (
     <Screen title={t('aiImport')} onBack={onBack}>
@@ -51,12 +51,12 @@ function AiImportScreen({ onBack, onRead, toast }) {
         <div className="step"><b>2</b><span>{t('aiStep2')}</span></div>
         <div className="row-c gap8 pad-x">
           <button className="btn grow" onClick={copy}><UIcon n="copy" size={18} />{t('copyMd')}</button>
-          <button className="btn grow" onClick={() => download('hora-istruzioni-ia.md', AI_GUIDE, 'text/markdown')}><UIcon n="download" size={18} />{t('downloadMd')}</button>
+          <button className="btn grow" onClick={() => download('zenit-istruzioni-ia.md', AI_GUIDE, 'text/markdown')}><UIcon n="download" size={18} />{t('downloadMd')}</button>
         </div>
         <div className="step"><b>3</b><span>{t('aiStep3')}</span></div>
       </div>
       <div className="pad-x">
-        <textarea className="paste" rows={7} value={txt} placeholder={'#hora\n13/10 07:00 | ...'} aria-label={t('pasteHere')} onChange={(e) => setTxt(e.target.value)} />
+        <textarea className="paste" rows={7} value={txt} placeholder={'#zenit\n13/10 07:00 | ...'} aria-label={t('pasteHere')} onChange={(e) => setTxt(e.target.value)} />
         <button className="btn pri wide" disabled={!txt.trim()} onClick={() => onRead(txt)}>{t('readBlock')}</button>
       </div>
     </Screen>
@@ -257,7 +257,7 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
           {groups.map(groupCard)}
           {groupCard(null)}
           {!alarms.length && !groups.length && <p className="muted pad">{t('noAlarms')}</p>}
-          <div className="pad-x"><button className="btn wide" onClick={addGroup}><UIcon n="plus" size={18} color="var(--tealInk)" />{t('newGroup')}</button></div>
+          <div className="pad-x"><button className="btn wide" onClick={addGroup}><UIcon n="plus" size={18} color="var(--accInk)" />{t('newGroup')}</button></div>
           {st.settings.alarmTips !== false && tpls.length > 0 && (
             <section className="al-tpl">
               <div className="al-gh"><h3>{t('suggested')}</h3><button className="lnk sm" onClick={() => onSetting({ alarmTips: false })}>{t('hideTips')}</button></div>
@@ -278,16 +278,16 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
   );
 }
 
-/* ============ Sincronizzazione con Dropbox (cartella dell'app, file /hora.json) ============ */
-/* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). Vuota finché non viene fornita. */
-const DBX_KEY = '';
-const DBX = 'hora.dbx', UPD = 'hora.upd';
-const dbxGet = () => { try { return JSON.parse(localStorage.getItem(DBX)) || {}; } catch (e) { return {}; } };
-const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; try { localStorage.setItem(DBX, JSON.stringify(v)); } catch (e) { /* niente */ } return v; };
-const localUpd = () => { try { return +localStorage.getItem(UPD) || 0; } catch (e) { return 0; } };
-const setLocalUpd = (v) => { try { localStorage.setItem(UPD, String(v)); } catch (e) { /* niente */ } };
+/* ============ Sincronizzazione con Dropbox (cartella dell'app, file /zenit.json) ============ */
+/* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). L'indirizzo di ritorno è quello da cui si apre l'app. */
+const DBX_KEY = 'h1lvzz0diw860jt';
+
+const dbxGet = () => { try { return JSON.parse(lsGet('dbx')) || {}; } catch (e) { return {}; } };
+const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; lsSet('dbx', JSON.stringify(v)); return v; };
+const localUpd = () => { return +lsGet('upd') || 0; };
+const setLocalUpd = (v) => { lsSet('upd', String(v)); };
 /* dispositivo: identificativo locale e nome breve, per sapere chi sta modificando */
-const devId = () => { try { let v = localStorage.getItem('hora.dev'); if (!v) { v = uid() + uid(); localStorage.setItem('hora.dev', v); } return v; } catch (e) { return 'web'; } };
+const devId = () => { let v = lsGet('dev'); if (!v) { v = uid() + uid(); if (!lsSet('dev', v)) return 'web'; } return v; };
 const devName = () => { const u = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'web'; };
 const dbxLinked = () => !!(DBX_KEY && dbxGet().refresh);
 const redirectUri = () => location.origin + location.pathname;
@@ -295,7 +295,7 @@ const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replac
 async function dbxLink() {
   const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
-  sessionStorage.setItem('hora.dbx.v', v);
+  sessionStorage.setItem('zenit.dbx.v', v);
   location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id: DBX_KEY, response_type: 'code', code_challenge: ch, code_challenge_method: 'S256', redirect_uri: redirectUri(), token_access_type: 'offline' });
 }
 async function dbxToken(params) {
@@ -309,9 +309,9 @@ async function dbxFinish() {
   if (typeof location === 'undefined' || !DBX_KEY) return false;
   const code = new URLSearchParams(location.search).get('code');
   let v = null;
-  try { v = sessionStorage.getItem('hora.dbx.v'); } catch (e) { /* niente */ }
+  try { v = sessionStorage.getItem('zenit.dbx.v'); } catch (e) { /* niente */ }
   if (!code || !v) return false;
-  try { history.replaceState(null, '', location.pathname); sessionStorage.removeItem('hora.dbx.v'); } catch (e) { /* niente */ }
+  try { history.replaceState(null, '', location.pathname); sessionStorage.removeItem('zenit.dbx.v'); } catch (e) { /* niente */ }
   await dbxToken({ code, grant_type: 'authorization_code', redirect_uri: redirectUri(), code_verifier: v });
   return true;
 }
@@ -323,19 +323,19 @@ async function dbxAccess() {
 }
 async function dbxDown() {
   const a = await dbxAccess();
-  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Dropbox-API-Arg': JSON.stringify({ path: '/hora.json' }) } });
+  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Dropbox-API-Arg': JSON.stringify({ path: '/zenit.json' }) } });
   if (r.status === 409) return null;
   if (!r.ok) throw new Error('down');
   return r.json();
 }
 async function dbxUp(data) {
   const a = await dbxAccess();
-  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: '/hora.json', mode: 'overwrite', mute: true }) }, body: JSON.stringify(data) });
+  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: '/zenit.json', mode: 'overwrite', mute: true }) }, body: JSON.stringify(data) });
   if (!r.ok) throw new Error('up');
 }
 async function dbxUnlink() {
   try { const a = await dbxAccess(); await fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + a } }); } catch (e) { /* niente */ }
-  try { localStorage.removeItem(DBX); } catch (e) { /* niente */ }
+  lsSet('dbx', null); try { localStorage.removeItem('hora.dbx'); } catch (e) { /* niente */ }
 }
 
 /* ============ Impostazioni: elenco in alto, poi gruppi su un solo fondo tenue ============ */
@@ -354,6 +354,8 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
   const known = PLACES.some((p) => p[0] === sun.name);
   const readFile = (e, cb) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result)); r.readAsText(f); };
   const th = st.settings.theme || 'auto';
+  /* codice per l'inserimento con l'IA: solo su questo dispositivo */
+  const [code, setCode] = useState(aiCode);
   return (
     <Screen title={t('settings')} onBack={onBack}>
       <SGroup icon="palette" title={t('sLook')}>
@@ -408,12 +410,15 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
         <button className="li" onClick={() => jRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impJson')}</span></button>
         <button className="li" onClick={() => iRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impIcs')}</span></button>
         <button className="li" onClick={onAi}><SIcon n="ai" /><span className="li-t col"><span>{t('aiImport')}</span><small>{t('aiShort')}</small></span><UIcon n="right" size={14} sw={2.4} color="var(--muted)" /></button>
+        <label className="li"><SIcon n="ai" /><span className="li-t col"><span>{t('aiCodeL')}</span><small>{t('aiCodeTxt')}</small></span>
+          <input className="li-in" type="password" autoComplete="off" value={code} aria-label={t('aiCodeL')} placeholder={t('aiCodePh')} onChange={(e) => { setCode(e.target.value); setAiCode(e.target.value.trim()); }} />
+        </label>
         <input ref={jRef} type="file" accept=".json,application/json" hidden onChange={(e) => readFile(e, onImportJson)} />
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>
       <div className="about">
-        <Mark size={36} dark={isDark()} />
-        <div><b className="wm">hora</b> {VERSION}</div>
+        <Logo h={64} />
+        <div>{t('version', { v: VERSION })}</div>
         <small>{t('splashSub')}</small>
         <small>{t('localTxt')}</small>
         <small><b>nautargo</b></small>

@@ -14,12 +14,12 @@ const seed = { v: 1, cats: [{ id: 'l', name: 'Lavoro', icon: 'valigetta', color:
   settings: { lang: 'it', splash: false, ganttUnassigned: true, hourH: 48, monthTitles: false, ganttScale: 'week', recent: [], notify: false, sun: { on: false, name: 'Roma', lat: 41.9, lon: 12.5 } } };
 const errors = [];
 const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hora.nautargo.com/',
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://zenit.nautargo.com/',
   beforeParse(w) {
     const RD = w.Date, FIX = new RD(2026, 10, 26, 10, 0).getTime();
     class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(FIX); } static now() { return FIX; } }
     w.Date = FD;
-    w.localStorage.setItem('hora.v1', JSON.stringify(seed));
+    w.localStorage.setItem('zenit.v1', JSON.stringify(seed));
     w.console.error = (...a) => errors.push(a.join(' '));
     w.open = () => null;
     Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return 390; } });
@@ -31,18 +31,18 @@ const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const click = (el) => { assert.ok(el, 'elemento mancante'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
 const byText = (sel, txt) => $$(sel).find((e) => e.textContent.trim().includes(txt));
-const store = () => JSON.parse(w.localStorage.getItem('hora.v1'));
+const store = () => JSON.parse(w.localStorage.getItem('zenit.v1'));
 let n = 0; const ok = (m) => { n++; console.log('  ok', m); };
 
 await wait(200);
 // marchio Settimana: sette colonne e il punto ottone
-assert.equal($$('.logo svg .mk-b').length, 7);
-assert.ok($('.logo svg .mk-sun')); ok('marchio Settimana');
+assert.equal($$('.logo svg.zl-w .zl-r').length, 1);
+assert.ok($('.logo svg.zl-m')); ok('marchio zenit: sole e scritta');
 // campo del Nuovo centrato rispetto al microfono
 assert.ok(/\.smart\{display:flex;gap:10px;align-items:center/.test(html)); ok('campo del Nuovo centrato');
 // colonna delle settimane con fondo e testo a contrasto
 assert.ok(/\.m-wk,\.m-wk0\{[^}]*color:var\(--wkink\)[^}]*background:var\(--wkbg\)/.test(html));
-assert.ok(/--wkbg:#D3DBD7;--wkink:#22313B/.test(html) && /--wkbg:#22323B;--wkink:#D5DEE2/.test(html)); ok('colonna delle settimane a contrasto, chiaro e scuro');
+assert.ok(/--wkbg:#D5DAE3;--wkink:#2B3342/.test(html) && /--wkbg:#262B33;--wkink:#D8DBE0/.test(html)); ok('colonna delle settimane a contrasto, chiaro e scuro');
 // nota in folio dal modulo di modifica
 click($('.tabs button[aria-label="Mese"]')); await wait();
 click(byText('.m-open', 'Riunione')); await wait();

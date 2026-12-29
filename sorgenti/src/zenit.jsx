@@ -1,9 +1,9 @@
-/* hora 1.9 - calendario locale di nautargo
+/* zenit 2.0 - calendario locale di nautargo
    File unico React. Build: node build.mjs */
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-export const VERSION = '1.9';
+export const VERSION = '2.0';
 
 /* ============ Testi IT / EN ============ */
 const STR = {
@@ -32,7 +32,7 @@ const STR = {
     toAdd: 'Da aggiungere', toAddTxt: 'Togli quelli che non vuoi, cambia categoria con un tocco, poi conferma.',
     fromLink: 'Origine: link', fromPaste: 'Origine: testo incollato', fromIcs: 'Origine: file .ics', nothingSaved: 'Niente viene salvato finché non confermi.',
     addN: 'Aggiungi {n}', added: '{n} elementi aggiunti', addedOne: 'Aggiunto', newTag: 'nuova', chosen: '{n} di {m} scelti', noneFound: 'Nessun elemento riconosciuto',
-    sCats: 'Categorie', sGantt: 'Gantt', sNotify: 'Avvisi', sNotifyTxt: 'Funzionano mentre hora è aperta.', sNotifyOn: 'Mostra gli avvisi',
+    sCats: 'Categorie', sGantt: 'Gantt', sNotify: 'Avvisi', sNotifyTxt: 'Funzionano mentre zenit è aperta.', sNotifyOn: 'Mostra gli avvisi',
     sData: 'Dati', expJson: 'Esporta backup (.json)', impJson: 'Ripristina backup', expIcs: 'Esporta calendario (.ics)', impIcs: 'Importa calendario (.ics o .zip di Google)',
     restoreQ: 'Ripristinare il backup?', restoreTxt: 'Sostituisce tutti gli elementi e le categorie attuali.', restored: 'Backup ripristinato', badFile: 'File non valido',
     sLang: 'Lingua', sInfo: 'Informazioni', localTxt: 'I dati restano su questo dispositivo.', micFallback: 'Usa il microfono della tastiera',
@@ -41,7 +41,7 @@ const STR = {
     alarm: 'Sveglia', alarms: 'Sveglie', toComplete: 'Da completare', toCompleteTxt: 'Spento: solo avviso, senza casella da spuntare.',
     from: 'Dal', to: 'Al', label: 'Etichetta', alarmDays: 'Ripeti', alarmOnce: 'Una volta: tocca i giorni per ripeterla',
     openAlarms: 'Apri le sveglie del telefono', alarmIos: "Su iPhone apri l'app Orologio",
-    alarmNote: 'Nella web app suona solo con hora aperta: per svegliarti imposta anche la sveglia del telefono.',
+    alarmNote: 'Nella web app suona solo con zenit aperta: per svegliarti imposta anche la sveglia del telefono.',
     filter: 'Filtro', types: 'Tipi', showAll: 'Mostra tutto', filterCatTxt: 'I nuovi elementi entrano nella prima categoria scelta.',
     sSun: 'Alba e tramonto', sSunOn: 'Mostra nel calendario', sSunTxt: 'Riga media del giorno o dei giorni che stai guardando.',
     place: 'Località', myPos: 'Usa la mia posizione', posHere: 'Posizione attuale', posFail: 'Posizione non disponibile',
@@ -55,13 +55,13 @@ const STR = {
     editHere: 'Modifiche da questo dispositivo', editTxt: 'Gli altri dispositivi collegati vedono soltanto, finché non prendono il controllo.', showTips: 'Mostra le sveglie suggerite',
     dateRange: 'Intervallo di date', rangeFrom: 'Dal giorno', rangeTo: 'Al giorno', searchHint: 'Cerca un testo, vai a una data o scegli un intervallo per vedere tutti gli elementi.', dbxSyncTxt: 'Allinea ai dati su Dropbox. Avviene da solo all\'apertura e ogni 5 minuti.',
     goDate: 'Vai a data', splashSub: 'ogni cosa a suo tempo', tapToEnter: 'Tocca lo schermo per entrare', copied: 'Copiato',
-    aiImport: 'Importa da un\'altra app', aiShort: 'Con l\'aiuto di un\'IA, ad esempio Claude', aiTxt: 'Per app e agende che non esportano in .ics: un\'IA converte i dati nel formato di hora.',
+    aiImport: 'Importa da un\'altra app', aiShort: 'Con l\'aiuto di un\'IA, ad esempio Claude', aiTxt: 'Per app e agende che non esportano in .ics: un\'IA converte i dati nel formato di zenit.',
     aiStep1: 'Esporta o copia i dati dall\'altra app: file, testo, anche una foto.', aiStep2: 'Dai all\'IA i dati insieme a queste istruzioni.', aiStep3: 'Incolla qui il blocco che ti restituisce, poi controlla e conferma.',
     copyMd: 'Copia istruzioni', downloadMd: 'Scarica .md', pasteHere: 'Incolla qui', readBlock: 'Leggi e controlla',
     /* 1.7 */
     version: 'versione {v}', wkShort: 'S', wkLong: 'Settimana {n}', todo: 'Da fare', todoEmpty: 'tocca per aggiungere', todoPh: 'Aggiungi una cosa da fare', todoMove: 'Sposta a domani i non fatti ({n})',
     folioNote: 'Nota in folio', folioTxt: 'Un Foglio di folio legato a questo elemento: se si ripete, vale per tutta la serie. Il Foglio resta in folio, nel Gruppo "hora".',
-    folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in hora', folioUsed: 'elementi legati: {n}',
+    folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in zenit', folioUsed: 'elementi legati: {n}',
     folioPaste: 'Collegamento copiato da folio', folioPasteTxt: 'In folio: menu del Foglio, Copia collegamento; poi incollalo qui.', folioBad: 'Non è un collegamento di folio.',
     folioLink: 'Collega', folioAdd: 'Aggiungi una nota in folio', folioAddTxt: 'Per appunti, liste e documenti legati a questo elemento o alla serie', folioUnlink: 'Scollega la nota',
     folioEdit: 'Modifica qui', folioSave: 'Salva in folio', folioSaved: 'Nota salvata in folio', folioFail: 'folio non ha salvato: aprila e riprova', folioRo: 'folio è in sola lettura su questo dispositivo',
@@ -70,8 +70,8 @@ const STR = {
     folioOff: 'Anteprima non aggiornata: folio non risponde da qui.', folioNoApp: 'folio non è ancora stata aperta su questo dispositivo.', folioLoading: 'Leggo la nota...',
     folioMod: 'Modificata in folio: {d}', folioMade: 'Foglio creato in folio', folioWill: 'Nuovo Foglio, creato al salvataggio', folioChoose: 'Crea o collega', image: 'immagine',
     folioOpen: 'Apri in folio', folioNone: 'Nessun elemento legato a questa nota',
-    export: 'Esporta', exportTxt: 'Tutto o una parte: tipi, categorie, periodo', exFormat: 'Formato', exJson: 'Backup hora (.json)', exIcs: 'Calendario (.ics)',
-    exJsonTxt: 'Si ripristina in hora. Un file parziale si aggiunge ai dati che ci sono, senza sostituirli.', exIcsTxt: 'Per Google Calendar, Calendario di Apple, Outlook. Senza categorie e senza da fare.',
+    export: 'Esporta', exportTxt: 'Tutto o una parte: tipi, categorie, periodo', exFormat: 'Formato', exJson: 'Backup zenit (.json)', exIcs: 'Calendario (.ics)',
+    exJsonTxt: 'Si ripristina in zenit. Un file parziale si aggiunge ai dati che ci sono, senza sostituirli.', exIcsTxt: 'Per Google Calendar, Calendario di Apple, Outlook. Senza categorie e senza da fare.',
     exWhat: 'Cosa', exPeriod: 'Periodo', exAlways: 'Sempre', exFrom: 'Da una data in poi', exFromD: 'Dal {d}', exItems: 'Elementi: {n}', exTodos: 'giorni con da fare: {n}', exCats: 'categorie: {n}', exGo: 'Esporta',
     mergeQ: 'Aggiungere questi elementi?', mergeTxt: 'È un\'esportazione parziale: {n} elementi si aggiungono a quelli che hai (gli stessi elementi vengono aggiornati) e niente viene tolto.',
     dayPanel: 'Giorno scelto', nextDays: 'Prossimi giorni',
@@ -82,7 +82,14 @@ const STR = {
     sSync: 'Sincronizzazione', dbxNoKey: 'Pronta: manca la chiave dell\'app Dropbox', soon: 'presto', dbxLink: 'Collega Dropbox', dbxSync: 'Sincronizza', syncing: 'Sincronizzazione...',
     lastSync: 'Ultima: {d}', never: 'Mai', dbxUnlink: 'Scollega Dropbox', syncConflictQ: 'Dati diversi su Dropbox', syncConflictTxt: 'Sono cambiati sia qui sia su un altro dispositivo. Quali tieni?',
     useDbx: 'Usa Dropbox', useHere: 'Usa questi', syncOk: 'Sincronizzato', syncFail: 'Sincronizzazione non riuscita', newVer: 'Nuova versione {v}', reload: 'Ricarica', group: 'Gruppo', active: 'Attiva',
-    expData: 'Esporta', impData: 'Importa', gantt2: 'Attività', ganttTxt: 'Cronoprogramma per categorie'
+    expData: 'Esporta', impData: 'Importa', gantt2: 'Attività', ganttTxt: 'Cronoprogramma per categorie',
+    /* 2.0 */
+    copy: 'Copia', duplicate: 'Duplica', pasted: 'Incollato', duplicated: 'Duplicato', undo: 'Annulla', undone: 'Annullato', itemMenu: 'Azioni',
+    delSeriesQ: 'Eliminare un elemento che si ripete?', delSeriesTxt: 'Occorrenza di {d}: scegli cosa eliminare.', delOne: 'Solo questo', delNext: 'Questo e i successivi', delAll: 'Tutta la serie',
+    zoom: 'Zoom verticale', zoomTxt: 'Altezza delle ore (anche Ctrl + rotella sul calendario)', themeSwitch: 'Tema chiaro o scuro',
+    aiAsk: 'Interpreta con IA', aiBusy: 'Interpreto...', aiNoText: 'Scrivi o detta prima il testo', fromAi: 'Origine: IA',
+    aiNet: 'Servizio IA non raggiungibile: controlla la rete e riprova.', aiEmpty: 'L\'IA non ha riconosciuto elementi in questo testo.', aiFail: 'L\'IA non ha risposto come previsto',
+    aiCodeBad: 'Codice per l\'IA mancante o non valido: controllalo in Impostazioni, Dati.', aiCodeL: 'Codice per l\'IA', aiCodeTxt: 'Per "Interpreta con IA" nel Nuovo. Resta solo su questo dispositivo.', aiCodePh: 'codice'
   },
   en: {
     today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
@@ -109,7 +116,7 @@ const STR = {
     toAdd: 'To add', toAddTxt: 'Remove what you do not want, change category with a tap, then confirm.',
     fromLink: 'Source: link', fromPaste: 'Source: pasted text', fromIcs: 'Source: .ics file', nothingSaved: 'Nothing is saved until you confirm.',
     addN: 'Add {n}', added: '{n} items added', addedOne: 'Added', newTag: 'new', chosen: '{n} of {m} selected', noneFound: 'No items recognised',
-    sCats: 'Categories', sGantt: 'Timeline', sNotify: 'Alerts', sNotifyTxt: 'They work while hora is open.', sNotifyOn: 'Show alerts',
+    sCats: 'Categories', sGantt: 'Timeline', sNotify: 'Alerts', sNotifyTxt: 'They work while zenit is open.', sNotifyOn: 'Show alerts',
     sData: 'Data', expJson: 'Export backup (.json)', impJson: 'Restore backup', expIcs: 'Export calendar (.ics)', impIcs: 'Import calendar (.ics or Google .zip)',
     restoreQ: 'Restore the backup?', restoreTxt: 'It replaces all current items and categories.', restored: 'Backup restored', badFile: 'Invalid file',
     sLang: 'Language', sInfo: 'About', localTxt: 'Your data stays on this device.', micFallback: 'Use the keyboard microphone',
@@ -118,7 +125,7 @@ const STR = {
     alarm: 'Alarm', alarms: 'Alarms', toComplete: 'To complete', toCompleteTxt: 'Off: just an alert, no checkbox.',
     from: 'From', to: 'To', label: 'Label', alarmDays: 'Repeat', alarmOnce: 'Once: tap the days to repeat it',
     openAlarms: 'Open the phone alarms', alarmIos: 'On iPhone open the Clock app',
-    alarmNote: 'In the web app it rings only while hora is open: to wake up, also set the phone alarm.',
+    alarmNote: 'In the web app it rings only while zenit is open: to wake up, also set the phone alarm.',
     filter: 'Filter', types: 'Types', showAll: 'Show all', filterCatTxt: 'New items go into the first chosen category.',
     sSun: 'Sunrise and sunset', sSunOn: 'Show in the calendar', sSunTxt: 'Average line for the day or days you are viewing.',
     place: 'Place', myPos: 'Use my location', posHere: 'Current location', posFail: 'Location unavailable',
@@ -132,13 +139,13 @@ const STR = {
     editHere: 'Editing from this device', editTxt: 'Other connected devices can only view, until they take over.', showTips: 'Show suggested alarms',
     dateRange: 'Date range', rangeFrom: 'From', rangeTo: 'To', searchHint: 'Search text, go to a date or pick a range to see all items.', dbxSyncTxt: 'Aligns with the data on Dropbox. Happens on opening and every 5 minutes.',
     goDate: 'Go to date', splashSub: 'everything in its time', tapToEnter: 'Tap the screen to enter', copied: 'Copied',
-    aiImport: 'Import from another app', aiShort: 'With the help of an AI, e.g. Claude', aiTxt: 'For apps and planners without .ics export: an AI converts the data into hora\'s format.',
+    aiImport: 'Import from another app', aiShort: 'With the help of an AI, e.g. Claude', aiTxt: 'For apps and planners without .ics export: an AI converts the data into zenit\'s format.',
     aiStep1: 'Export or copy the data from the other app: file, text, even a photo.', aiStep2: 'Give the AI the data together with these instructions.', aiStep3: 'Paste here the block it returns, then check and confirm.',
     copyMd: 'Copy instructions', downloadMd: 'Download .md', pasteHere: 'Paste here', readBlock: 'Read and check',
     /* 1.7 */
     version: 'version {v}', wkShort: 'W', wkLong: 'Week {n}', todo: 'To do', todoEmpty: 'tap to add', todoPh: 'Add something to do', todoMove: 'Move the open ones to tomorrow ({n})',
     folioNote: 'Note in folio', folioTxt: 'A folio Page linked to this item: if it repeats, it is for the whole series. The Page stays in folio, in the "hora" Group.',
-    folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in hora', folioUsed: 'linked items: {n}',
+    folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in zenit', folioUsed: 'linked items: {n}',
     folioPaste: 'Link copied from folio', folioPasteTxt: 'In folio: Page menu, Copy link; then paste it here.', folioBad: 'This is not a folio link.',
     folioLink: 'Link', folioAdd: 'Add a note in folio', folioAddTxt: 'For notes, lists and documents about this item or the series', folioUnlink: 'Unlink the note',
     folioEdit: 'Edit here', folioSave: 'Save to folio', folioSaved: 'Note saved to folio', folioFail: 'folio did not save: open it and try again', folioRo: 'folio is read-only on this device',
@@ -147,8 +154,8 @@ const STR = {
     folioOff: 'Preview not updated: folio does not answer from here.', folioNoApp: 'folio has not been opened on this device yet.', folioLoading: 'Reading the note...',
     folioMod: 'Edited in folio: {d}', folioMade: 'Page created in folio', folioWill: 'New Page, created on save', folioChoose: 'Create or link', image: 'image',
     folioOpen: 'Open in folio', folioNone: 'No item is linked to this note',
-    export: 'Export', exportTxt: 'All or part: types, categories, period', exFormat: 'Format', exJson: 'hora backup (.json)', exIcs: 'Calendar (.ics)',
-    exJsonTxt: 'Restores in hora. A partial file is added to your data, without replacing it.', exIcsTxt: 'For Google Calendar, Apple Calendar, Outlook. No categories and no to-dos.',
+    export: 'Export', exportTxt: 'All or part: types, categories, period', exFormat: 'Format', exJson: 'zenit backup (.json)', exIcs: 'Calendar (.ics)',
+    exJsonTxt: 'Restores in zenit. A partial file is added to your data, without replacing it.', exIcsTxt: 'For Google Calendar, Apple Calendar, Outlook. No categories and no to-dos.',
     exWhat: 'What', exPeriod: 'Period', exAlways: 'All time', exFrom: 'From a date on', exFromD: 'From {d}', exItems: 'Items: {n}', exTodos: 'days with to-dos: {n}', exCats: 'categories: {n}', exGo: 'Export',
     mergeQ: 'Add these items?', mergeTxt: 'This is a partial export: {n} items are added to yours (the same items are updated) and nothing is removed.',
     dayPanel: 'Selected day', nextDays: 'Next days',
@@ -159,7 +166,14 @@ const STR = {
     sSync: 'Sync', dbxNoKey: 'Ready: the Dropbox app key is missing', soon: 'soon', dbxLink: 'Connect Dropbox', dbxSync: 'Sync', syncing: 'Syncing...',
     lastSync: 'Last: {d}', never: 'Never', dbxUnlink: 'Disconnect Dropbox', syncConflictQ: 'Different data on Dropbox', syncConflictTxt: 'Data changed both here and on another device. Which do you keep?',
     useDbx: 'Use Dropbox', useHere: 'Use these', syncOk: 'Synced', syncFail: 'Sync failed', newVer: 'New version {v}', reload: 'Reload', group: 'Group', active: 'On',
-    expData: 'Export', impData: 'Import', gantt2: 'Timeline', ganttTxt: 'Schedule by category'
+    expData: 'Export', impData: 'Import', gantt2: 'Timeline', ganttTxt: 'Schedule by category',
+    /* 2.0 */
+    copy: 'Copy', duplicate: 'Duplicate', pasted: 'Pasted', duplicated: 'Duplicated', undo: 'Undo', undone: 'Undone', itemMenu: 'Actions',
+    delSeriesQ: 'Delete a repeating item?', delSeriesTxt: 'Occurrence of {d}: choose what to delete.', delOne: 'Only this one', delNext: 'This and the following', delAll: 'The whole series',
+    zoom: 'Vertical zoom', zoomTxt: 'Hour height (also Ctrl + wheel over the calendar)', themeSwitch: 'Light or dark theme',
+    aiAsk: 'Interpret with AI', aiBusy: 'Interpreting...', aiNoText: 'Type or dictate the text first', fromAi: 'Source: AI',
+    aiNet: 'AI service unreachable: check the network and try again.', aiEmpty: 'The AI did not recognise any item in this text.', aiFail: 'The AI did not answer as expected',
+    aiCodeBad: 'AI code missing or not valid: check it in Settings, Data.', aiCodeL: 'AI code', aiCodeTxt: 'For "Interpret with AI" in New. It stays on this device only.', aiCodePh: 'code'
   }
 };
 let LANG = 'it';
@@ -248,9 +262,9 @@ let THEME = 'light';
 export const setTheme = (th) => { THEME = th === 'dark' ? 'dark' : 'light'; };
 export const isDark = () => THEME === 'dark';
 export const tones = (hex) => (THEME === 'dark'
-  ? { c: mix(hex, '#FFFFFF', 0.12), tint: mix(hex, '#16232B', 0.7), ink: mix(hex, '#FFFFFF', 0.55) }
-  : { c: hex, tint: mix(hex, '#FFFFFF', 0.82), ink: mix(hex, '#0E1D2A', 0.45) });
-export const noneTone = () => (THEME === 'dark' ? { c: '#7F8D96', tint: '#23313A', ink: '#C3CDD2' } : { c: '#8A979F', tint: '#E8ECEE', ink: '#3C4952' });
+  ? { c: mix(hex, '#FFFFFF', 0.12), tint: mix(hex, '#181B21', 0.7), ink: mix(hex, '#FFFFFF', 0.55) }
+  : { c: hex, tint: mix(hex, '#FFFFFF', 0.82), ink: mix(hex, '#232936', 0.45) });
+export const noneTone = () => (THEME === 'dark' ? { c: '#858C99', tint: '#262B33', ink: '#C9CDD5' } : { c: '#8A92A0', tint: '#E8EBF0', ink: '#3F4756' });
 export const colorHex = (id) => PAL[id] || PAL.verderame;
 
 /* ============ Icone (tratto, griglia 24) ============ */
@@ -347,7 +361,7 @@ const UI = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14', upload: 'M12 16V5M7 10l5-5 5 5M5 20h14',
   swipe: 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4', tag: 'M3 12V4h8l10 10-8 8zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5', help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5',
-  done: 'M4 5h16v14H4zM8 12l3 3 5-6', star: 'M12 3.5l2.6 5.4 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.9z', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tap: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1.2a2 2 0 0 1 1.4 2.3L17 19a2 2 0 0 1-2 1.6h-4.2a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', cloud: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18zM12 11v6M9.5 14.5L12 17l2.5-2.5', ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z', copy: 'M8 8h11v12H8zM5 16V4h11', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01', type: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
+  done: 'M4 5h16v14H4zM8 12l3 3 5-6', star: 'M12 3.5l2.6 5.4 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.8l5.9-.9z', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', tap: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1.2a2 2 0 0 1 1.4 2.3L17 19a2 2 0 0 1-2 1.6h-4.2a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3', list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', cloud: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17 18zM12 11v6M9.5 14.5L12 17l2.5-2.5', ai: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z', copy: 'M8 8h11v12H8zM5 16V4h11', paste: 'M9 4H6v16h12V4h-3M9 3h6v3H9zM9 11h6M9 15h4', zoom: 'M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4', palette: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01', type: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
 };
 export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: color === 'currentColor' ? undefined : { color } };
@@ -359,14 +373,33 @@ export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   return <svg {...common}><path d={UI[n]} /></svg>;
 }
 
-/* Marchio: la settimana, sette giorni come colonne; oggi pieno, con il punto ottone sopra */
-const MK_H = [14, 20, 16, 24, 18, 12, 10];
-export function Mark({ size = 26, dark = false, anim = false }) {
-  const c = dark ? '#54B7A9' : '#2F9184', sun = dark ? '#E0B063' : '#C99A4E';
+/* Marchio zenit: scritta in tracciati (Outfit 300, t ridisegnata); il punto della i è il sole, con due cerchi */
+export const SUN = '#F2A541';
+const ZL = 'M3 -3.9 32.6 -43.2H41L11.3 -3.9ZM3 0V-3.9L9.1 -6.4H40.4V0ZM4.7 -40.7V-47H41V-43.2L34.4 -40.7Z M74 1Q66.9 1 61.3 -2.2Q55.7 -5.4 52.5 -11Q49.2 -16.6 49.2 -23.6Q49.2 -30.5 52.4 -36Q55.6 -41.6 61.1 -44.8Q66.6 -48 73.4 -48Q79.8 -48 84.8 -45.1Q89.7 -42.2 92.5 -37Q95.4 -31.9 95.4 -25.2Q95.4 -24.4 95.2 -23.4Q95.2 -22.3 94.9 -20.9H54.2V-26.9H91.1L88.6 -24.7Q88.7 -29.9 86.8 -33.6Q85 -37.4 81.5 -39.4Q78.1 -41.5 73.2 -41.5Q68.1 -41.5 64.3 -39.3Q60.5 -37.1 58.3 -33.1Q56.2 -29.2 56.2 -23.8Q56.2 -18.4 58.4 -14.2Q60.7 -10.2 64.7 -7.9Q68.8 -5.6 74.1 -5.6Q78.3 -5.6 82 -7.2Q85.6 -8.7 88.1 -11.8L92.6 -7.2Q89.3 -3.2 84.4 -1.1Q79.6 1 74 1Z M142.3 0V-27.6Q142.3 -33.8 138.6 -37.6Q134.9 -41.5 129 -41.5Q124.9 -41.5 121.8 -39.7Q118.7 -37.9 116.9 -34.8Q115.1 -31.7 115.1 -27.7L111.9 -29.5Q111.9 -34.8 114.4 -39Q116.8 -43.2 121.1 -45.6Q125.4 -48 130.9 -48Q136.3 -48 140.5 -45.4Q144.7 -42.8 147 -38.4Q149.3 -34 149.3 -28.8V0ZM108 0V-47H115.1V0Z M164.5 0V-47H171.6V0Z';
+const ZL_BOX = { full: '-30 -119.5 272.6 137.5', tight: '-2 -101 216 104.5' };
+/* Mark: solo il sole. Sotto i 32 px un cerchio solo, più marcato */
+export function Mark({ size = 26, className }) {
+  const small = size < 32;
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={anim ? 'mk' : undefined}>
-      {MK_H.map((h, i) => <rect key={i} className="mk-b" style={anim ? { animationDelay: (0.1 + i * 0.09).toFixed(2) + 's' } : undefined} x={7.2 + i * 5} y={41 - h} width="3.6" height={h} rx="1.8" fill={c} fillOpacity={i === 3 ? 1 : 0.5} />)}
-      <circle className="mk-sun" cx="24" cy="11" r="3.4" fill={sun} />
+    <svg width={size} height={size} viewBox={small ? '-24.64 -24.64 49.28 49.28' : '-30 -30 60 60'} aria-hidden="true" className={'zl zl-m' + (className ? ' ' + className : '')}>
+      {small ? <circle r="19" fill="none" stroke={SUN} strokeWidth="2" opacity=".4" />
+        : <g fill="none" stroke={SUN} strokeWidth="1.6"><circle r="15.2" opacity=".4" /><circle r="24.2" opacity=".18" /></g>}
+      <circle r={small ? 9 : 7.2} fill={SUN} />
+    </svg>
+  );
+}
+/* Logo: h = altezza in px. tight = un solo cerchio e margini stretti (barra in alto); arc = l'arco dello splash */
+export function Logo({ h = 36, tight = false, arc = false, className }) {
+  const vb = tight ? ZL_BOX.tight : ZL_BOX.full, [, , bw, bh] = vb.split(' ').map(Number);
+  return (
+    <svg height={h} width={Math.round((h * bw / bh) * 10) / 10} viewBox={vb} role="img" aria-label="zenit" className={'zl zl-w' + (className ? ' ' + className : '')}>
+      {arc && <path className="zl-arc" d="M-20 -32.9A187.9 49.4 0 0 1 226.6 -79.8" fill="none" strokeWidth="2" strokeLinecap="round" />}
+      <path d={ZL} fill="currentColor" />
+      <path d="M183.1 -47H209.1V-40.6H183.1Z" fill="currentColor" />
+      <path d="M190.6 -47V-12.5A9 9 0 0 0 199.6 -3.5H210.6" fill="none" stroke="currentColor" strokeWidth="7" />
+      <circle className="zl-r zl-r1" cx="167.9" cy="-82.3" r="15.2" fill="none" stroke={SUN} strokeWidth={tight ? 2.2 : 1.6} opacity=".4" />
+      {!tight && <circle className="zl-r zl-r2" cx="167.9" cy="-82.3" r="24.2" fill="none" stroke={SUN} strokeWidth="1.6" opacity=".18" />}
+      <circle className="zl-sun" cx="167.9" cy="-82.3" r="7.2" fill={SUN} />
     </svg>
   );
 }
@@ -411,10 +444,12 @@ export const PLACES = [
 ];
 export const DEFAULT_SUN = { on: true, name: 'Roma', lat: 41.9, lon: 12.5 };
 
-/* dati: chiave di hora, con ripresa automatica dei dati di marea sullo stesso indirizzo */
-const KEY = 'hora.v1', OLD_KEY = 'marea.v1';
+/* chiavi locali: zenit.*; sullo stesso indirizzo si riprendono da sole quelle di hora (e i dati di marea) */
+export const lsGet = (k) => { try { const v = localStorage.getItem('zenit.' + k); return v != null ? v : localStorage.getItem('hora.' + k); } catch (e) { return null; } };
+export const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem('zenit.' + k); else localStorage.setItem('zenit.' + k, v); return true; } catch (e) { return false; } };
+const KEY = 'zenit.v1', OLD_KEYS = ['hora.v1', 'marea.v1'];
 export function loadState() {
-  try { const s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); if (!s) return null; const o = JSON.parse(s); return o && o.items && o.cats ? o : null; } catch (e) { return null; }
+  try { const s = [KEY, ...OLD_KEYS].map((k) => localStorage.getItem(k)).find(Boolean); if (!s) return null; const o = JSON.parse(s); return o && o.items && o.cats ? o : null; } catch (e) { return null; }
 }
 export function saveState(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; } }
 
@@ -499,6 +534,79 @@ export function shiftItem(it, delta) {
   const r = it.repeat || NO_REPEAT;
   const repeat = r.f === 'week' && r.days && r.days.length ? { ...r, days: r.days.map((d) => (((d + delta) % 7) + 7) % 7) } : r;
   return { ...it, date: addDays(it.date, delta), endDate: it.endDate ? addDays(it.endDate, delta) : null, repeat };
+}
+
+/* ============ Serie ripetute: togliere un'occorrenza o chiudere la serie ============ */
+export const isRepeating = (it) => !!(it.repeat && it.repeat.f && it.repeat.f !== 'none');
+/* vero se d è davvero un giorno della serie */
+export const isOccurrence = (it, d) => !!d && occurrences(it, d, d).includes(d);
+/* solo questo: la serie salta quel giorno (nel file .ics diventa EXDATE); null se non resta niente */
+export function skipOcc(it, d) {
+  const r = it.repeat || NO_REPEAT;
+  const dd = { ...(it.doneDates || {}) };
+  delete dd[d];
+  const next = { ...it, doneDates: dd, repeat: { ...r, skip: [...new Set([...(r.skip || []), d])].sort() } };
+  return r.until && !occurrences(next, next.date, r.until).length ? null : next;
+}
+/* questo e i successivi: la serie finisce all'occorrenza precedente; null se d è la prima */
+export function cutSeries(it, d) {
+  const r = it.repeat || NO_REPEAT, prev = addDays(d, -1);
+  if (prev < it.date) return null;
+  const before = occurrences({ ...it, endDate: null, repeat: { ...r, until: prev } }, it.date, prev);
+  return before.length ? { ...it, repeat: { ...r, until: before[before.length - 1] } } : null;
+}
+/* copia di un elemento o di un'occorrenza: elemento singolo, senza ripetizione e senza nota di folio;
+   at = { date, start } la sposta a un altro giorno e, se ha un orario, a un'altra ora */
+export function copyOcc(it, d, at) {
+  const { folio, icsUid, ...rest } = it;
+  const date = (at && at.date) || d || it.date;
+  const n = { ...rest, id: uid(), date, endDate: it.endDate ? addDays(date, spanDays(it)) : null, repeat: { ...NO_REPEAT }, doneDates: {}, created: Date.now() };
+  if (at && at.start != null && it.start != null) {
+    const dur = it.type === 'evento' && !isTimedMulti(it) ? Math.max(15, (it.end ?? it.start + 60) - it.start) : 0;
+    n.start = Math.max(0, Math.min(at.start, 1440 - Math.max(dur, 15)));
+    if (it.type === 'evento') n.end = isTimedMulti(it) ? it.end : n.start + dur;
+  }
+  return n;
+}
+
+/* ============ Ultima vista, salvata sul dispositivo ============ */
+export const WIDE_W = 760, DESK_W = 1180;
+/* vista di partenza: l'ultima usata; al primo accesso Settimana sugli schermi larghi, altrimenti Giorno */
+export function initialView(saved, vw) {
+  if (saved && ['grid', 'month', 'gantt'].includes(saved.view)) return { view: saved.view, days: [1, 3, 5, 7].includes(saved.days) ? saved.days : 1 };
+  return { view: 'grid', days: vw >= DESK_W ? 7 : 1 };
+}
+export function loadView() { try { return JSON.parse(lsGet('view')); } catch (e) { return null; } }
+export function saveView(view, days) { lsSet('view', JSON.stringify({ view, days })); }
+/* giorno di partenza di una vista: 5 giorni da lunedì (nel fine settimana, la settimana che arriva) */
+export const anchorFor = (days, d, weekStart) => (days === 5 ? (wd(d) > 4 ? addDays(startOfWeek(d), 7) : startOfWeek(d)) : days === 7 && weekStart ? startOfWeek(d) : d);
+
+/* ============ Inserimento con l'IA: il testo va a un servizio che risponde con un blocco #zenit ============ */
+export const AI_URL = 'https://zenit.nautargo.workers.dev/interpreta';
+/* codice di accesso al servizio: resta su questo dispositivo, fuori dai dati sincronizzati e dai backup */
+export const aiCode = () => { return lsGet('ai') || ''; };
+export const setAiCode = (v) => { lsSet('ai', v || null); };
+export function aiPayload(text, cats, lang = 'it', today = todayStr()) {
+  const tree = cats.filter((c) => !c.parent).sort(byOrder).flatMap((c) => [c, ...cats.filter((x) => x.parent === c.id).sort(byOrder)]);
+  return { text, today, weekday: (WD_LONG[lang] || WD_LONG.it)[wd(today)], categories: tree.map((c) => (c.parent ? `${catOf(cats, c.parent).name} › ${c.name}` : c.name)), lang: STR[lang] ? lang : 'it' };
+}
+/* risposta { block } oppure { error }; l'errore porta un codice: net (rete), empty (niente), bad (rifiuto del servizio) */
+export async function aiInterpret(text, cats, lang) {
+  const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
+  if (typeof fetch !== 'function') throw fail('net');
+  const code = aiCode();
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
+  let r = null, j = null;
+  try {
+    r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Zenit-Code': code } : null) }, body: JSON.stringify(aiPayload(text, cats, lang)), signal: ctl ? ctl.signal : undefined });
+  } catch (e) { throw fail('net'); } finally { clearTimeout(tm); }
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (j && j.error) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad', String(j.error));
+  if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad');
+  const block = j && typeof j.block === 'string' ? j.block.trim() : '';
+  if (!block) throw fail('empty');
+  return block;
 }
 
 /* ============ Interprete del testo e della voce (italiano) ============
@@ -867,7 +975,7 @@ export const voiceSave = (s) => { const m = s.match(/^(.*?)[\s,.]+(?:salva|confe
 export function looksLikeBlock(text) {
   const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (!lines.length) return false;
-  if (/^#(hora|marea)/i.test(lines[0])) return true;
+  if (/^#(zenit|hora|marea)/i.test(lines[0])) return true;
   return lines.filter((l) => l.includes('|')).length >= 2;
 }
 const LINE_DT = /^(\d{4})-(\d{2})-(\d{2})|^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/;
@@ -952,10 +1060,10 @@ const icsDT = (s, m) => `${icsDate(s)}T${pad(Math.floor(m / 60) % 24)}${pad(m % 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const FREQ = { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' };
 export function toICS(items, cats) {
-  const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nautargo//hora ' + VERSION + '//IT', 'CALSCALE:GREGORIAN'];
+  const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nautargo//zenit ' + VERSION + '//IT', 'CALSCALE:GREGORIAN'];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   for (const it of items) {
-    L2.push('BEGIN:VEVENT', `UID:${it.icsUid || it.id + '@hora.nautargo.com'}`, `DTSTAMP:${stamp}`, `SUMMARY:${icsEsc(it.title)}`);
+    L2.push('BEGIN:VEVENT', `UID:${it.icsUid || it.id + '@zenit.nautargo.com'}`, `DTSTAMP:${stamp}`, `SUMMARY:${icsEsc(it.title)}`);
     if (it.start == null) {
       L2.push(`DTSTART;VALUE=DATE:${icsDate(it.date)}`, `DTEND;VALUE=DATE:${icsDate(addDays(it.endDate || it.date, 1))}`);
     } else if (isTimedMulti(it)) {
@@ -978,8 +1086,8 @@ export function toICS(items, cats) {
     if (it.link) L2.push(`URL:${icsEsc(it.link)}`);
     if (it.notes) L2.push(`DESCRIPTION:${icsEsc(it.notes)}`);
     if (it.cat) L2.push(`CATEGORIES:${icsEsc(catLabel(cats, it.cat))}`);
-    if (it.type !== 'evento') L2.push('X-HORA-TYPE:' + it.type);
-    if (it.onlyAlert) L2.push('X-HORA-ONLYALERT:1');
+    if (it.type !== 'evento') L2.push('X-ZENIT-TYPE:' + it.type);
+    if (it.onlyAlert) L2.push('X-ZENIT-ONLYALERT:1');
     if (it.alert != null) L2.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(it.title)}`, `TRIGGER:-PT${it.alert}M`, 'END:VALARM');
     L2.push('END:VEVENT');
   }
@@ -1035,14 +1143,14 @@ export function parseICS(text, calFallback = '') {
     const s = c.DTSTART && icsWhen(c.DTSTART.v, c.DTSTART.p);
     if (!s || !c.SUMMARY) continue;
     const cancelled = c.STATUS && /CANCELLED/i.test(c.STATUS.v);
-    const kind = ((c['X-HORA-TYPE'] || c['X-MAREA-TYPE'] || {}).v || '').toLowerCase();
+    const kind = ((c['X-ZENIT-TYPE'] || c['X-HORA-TYPE'] || c['X-MAREA-TYPE'] || {}).v || '').toLowerCase();
     const type = /promemoria/.test(kind) ? 'promemoria' : /sveglia/.test(kind) ? 'sveglia' : 'evento';
     const d = {
       type, title: icsUnesc(c.SUMMARY.v), date: s.date, endDate: null, start: s.min, end: null, alert: c.alarm ?? null, repeat: { ...NO_REPEAT },
       address: icsUnesc(c.LOCATION && c.LOCATION.v), link: icsUnesc(c.URL && c.URL.v), notes: icsUnesc(c.DESCRIPTION && c.DESCRIPTION.v),
       catPath: type === 'sveglia' ? '' : c.CATEGORIES ? icsUnesc(c.CATEGORIES.v).split(',')[0] : calCat, icsUid: c.UID ? c.UID.v : null
     };
-    if (c['X-HORA-ONLYALERT']) d.onlyAlert = true;
+    if (c['X-ZENIT-ONLYALERT'] || c['X-HORA-ONLYALERT']) d.onlyAlert = true;
     let e = c.DTEND && icsWhen(c.DTEND.v, c.DTEND.p);
     if (!e && c.DURATION && s.min != null) { const m = durMin(c.DURATION.v); if (m != null) { const tot = s.min + m; e = { date: addDays(s.date, Math.floor(tot / 1440)), min: tot % 1440 }; } }
     if (e) {
@@ -1253,6 +1361,45 @@ function Confirm({ q, txt, ok, onOk, onCancel, danger, cancel, onCancelAlt }) {
     </div>
   );
 }
+/* scelta tra più azioni, una per riga (es. eliminare un elemento che si ripete) */
+function Choice({ q, txt, opts, onCancel }) {
+  return (
+    <div className="ov center" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="dlg" role="alertdialog" aria-label={q}>
+        <h3>{q}</h3>
+        {txt && <p>{txt}</p>}
+        <div className="dlg-o">
+          {opts.map((o) => <button key={o.label} className={'btn' + (o.danger ? ' danger-o' : '')} onClick={o.fn}>{o.label}</button>)}
+        </div>
+        <div className="dlg-b"><button className="btn" onClick={onCancel}>{t('cancel')}</button></div>
+      </div>
+    </div>
+  );
+}
+/* menu del clic destro: accanto al puntatore, sempre dentro lo schermo */
+function CtxMenu({ x, y, items, onClose }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    setPos({ left: Math.max(6, Math.min(x, vw - el.offsetWidth - 6)), top: Math.max(6, Math.min(y, vh - el.offsetHeight - 6)) });
+  }, [x, y]);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', k);
+    window.addEventListener('resize', onClose);
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('resize', onClose); };
+  }, [onClose]);
+  return (
+    <div className="ctx-ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
+      <div className="ctx" role="menu" aria-label={t('itemMenu')} ref={ref} style={pos}>
+        {items.map((m) => <button key={m.k} role="menuitem" className={m.danger ? 'danger' : ''} disabled={!!m.off} onClick={() => { onClose(); m.fn(); }}><UIcon n={m.icon} size={17} />{t(m.k)}</button>)}
+      </div>
+    </div>
+  );
+}
 function CatTile({ cats, id, size = 28 }) {
   const tn = catTone(cats, id);
   return (
@@ -1375,8 +1522,7 @@ function Splash({ onDone }) {
   return (
     <div className={'splash' + (out ? ' out' : '')} onClick={go}>
       <div className="sp-mid">
-        <Mark size={128} anim dark={isDark()} />
-        <div className="sp-word">hora</div>
+        <Logo className="sp-logo" h={182} arc />
       </div>
       <div className="sp-foot">
         <span className="sp-tap"><UIcon n="tap" size={16} />{t('tapToEnter')}</span>
@@ -1411,8 +1557,8 @@ function layoutDay(list) {
   return out;
 }
 const gridBg = (h) => h >= 96
-  ? { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px), linear-gradient(to bottom, #EEF0EE 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
-  : { backgroundImage: 'linear-gradient(to bottom, #DDE2DF 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
+  ? { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line2) 1px, transparent 1px)', backgroundSize: `100% ${h}px, 100% ${h / 4}px` }
+  : { backgroundImage: 'linear-gradient(to bottom, var(--line) 1px, transparent 1px)', backgroundSize: `100% ${h}px` };
 
 /* r: fascia libera a destra (px) per poter toccare e creare anche accanto agli elementi */
 const laneBox = (lane, nl, span, r = 0) => (r
@@ -1461,7 +1607,7 @@ function AlarmLine({ o, start, hourH, ghost, selected, faded }) {
 const ALARM_C = 'var(--alarm)';
 const Block = (p) => (p.o.it.type === 'evento' ? <EvBlock {...p} /> : p.o.it.type === 'sveglia' ? <AlarmLine {...p} /> : <RemRow {...p} />);
 
-function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hourH, setHourH, commitHourH, onOpen, onSave, onToggle, onShift, onPinchDays, onSwipe, onVisible, onNewAt, nonce, draft, setDraft }) {
+function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hourH, setHourH, commitHourH, onOpen, onSave, onToggle, onShift, onPinchDays, onSwipe, onVisible, onNewAt, nonce, draft, setDraft, selApi, onCtx }) {
   const today = todayStr();
   const scRef = useRef(null), colsRef = useRef(null), topRef = useRef(null);
   const [sel, setSel] = useState(null);
@@ -1496,7 +1642,9 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
   }), [occ, dates, remMin]);
 
   const R = useRef({});
-  R.current = { dates, anchor, sx, colW, occ, hourH, sel, draft, onOpen, onSave, onShift, onPinchDays, onSwipe, onVisible, onNewAt, setHourH, commitHourH, setSel, setDraft, setAdDrag };
+  R.current = { dates, anchor, sx, colW, occ, hourH, sel, draft, onOpen, onSave, onShift, onPinchDays, onSwipe, onVisible, onNewAt, onCtx, setHourH, commitHourH, setSel, setDraft, setAdDrag };
+  /* elemento selezionato, per copia, incolla ed elimina da tastiera */
+  if (selApi) selApi.current = { occ: sel ? occ.find((o) => o.key === sel) || null : null, setSel };
 
   useLayoutEffect(() => {
     const el = scRef.current;
@@ -1704,6 +1852,7 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
       if (lp && (Math.abs(tc.clientX - lp.x) > 8 || Math.abs(tc.clientY - lp.y) > 8)) cancelLP();
     };
     const onTE = (e) => {
+      lastTouch = Date.now();
       if (pinch) { if (e.touches.length < 2) { if (pinch.axis === 'v') R.current.commitHourH(); pinch = null; } return; }
       if (dg) { e.preventDefault(); finish(); sw = null; return; }
       if (adg) { e.preventDefault(); adEnd(); sw = null; return; }
@@ -1748,7 +1897,27 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
     const onMU = () => {
       if (dg) { finish(); return; }
       if (adg) { adEnd(); return; }
-      if (md) { const m0 = md; md = null; if (!m0.ad) tap(m0.key, m0.x, m0.y, m0.inCols); }
+      if (md) {
+        const m0 = md; md = null;
+        if (m0.ad) return;
+        // col mouse l'elemento aperto resta selezionato: alla chiusura si può copiare, eliminare o trascinare
+        const o = m0.key && findOcc(m0.key);
+        if (o && !o.draft) R.current.setSel(o.key);
+        tap(m0.key, m0.x, m0.y, m0.inCols);
+      }
+    };
+    /* clic destro: menu dell'elemento o della cella; su touch la pressione lunga resta quella di sempre */
+    const onCM = (e) => {
+      e.preventDefault();
+      if (Date.now() - lastTouch < 1500 || dg || adg || !R.current.onCtx) return;
+      md = null;
+      const adEl = e.target.closest('[data-ad]'), evEl = e.target.closest('[data-key]');
+      const o = findOcc(adEl ? adEl.dataset.ad : evEl ? evEl.dataset.key : null);
+      if (o && !o.draft) { R.current.setSel(o.key); R.current.onCtx({ x: e.clientX, y: e.clientY, occ: o }); return; }
+      const inCols = !!e.target.closest('.g-cols');
+      if (!inCols && !e.target.closest('.ad-area')) return;
+      const m = inCols ? minAt(e.clientY) : -1;
+      R.current.onCtx({ x: e.clientX, y: e.clientY, cell: { date: R.current.dates[colAt(e.clientX)], start: m >= 0 && m < 1440 ? Math.floor(m / SNAP) * SNAP : null } });
     };
     const onWheel = (e) => {
       if (!e.ctrlKey) return;
@@ -1769,13 +1938,14 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
     window.addEventListener('mousemove', onMM);
     window.addEventListener('mouseup', onMU);
     el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('contextmenu', onCM);
     return () => {
       clearInterval(auto); clearEdge(); cancelLP(); cancelAD(); clearTimeout(scT);
       el.removeEventListener('touchstart', onTS); el.removeEventListener('touchmove', onTM);
       el.removeEventListener('touchend', onTE); el.removeEventListener('touchcancel', onTE);
       el.removeEventListener('mousedown', onMD); el.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMM); window.removeEventListener('mouseup', onMU);
-      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('wheel', onWheel); el.removeEventListener('contextmenu', onCM);
     };
   }, []);
 
@@ -1839,7 +2009,7 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
                       const done = isDone(o.it, o.date);
                       const dl = adDrag && adDrag.key === o.key ? adDrag.delta : 0;
                       return (
-                        <button key={o.key} data-ad={o.key} className={'ad-chip' + (o.date < dates[0] ? ' cut-l' : '') + (o.end > dates[n - 1] ? ' cut-r' : '') + (adDrag && adDrag.key === o.key ? ' lift' : '')}
+                        <button key={o.key} data-ad={o.key} className={'ad-chip' + (o.date < dates[0] ? ' cut-l' : '') + (o.end > dates[n - 1] ? ' cut-r' : '') + (adDrag && adDrag.key === o.key ? ' lift' : '') + (sel === o.key ? ' sel' : '')}
                           onClick={() => { if (Date.now() - (R.current.noClick || 0) > 500) onOpen(o); }}
                           style={{ top: r * 25, left: `calc(${((i + dl) / n) * 100}% + 1px)`, width: `calc(${((j - i + 1) / n) * 100}% - 3px)`, background: tn.tint, color: tn.ink, borderColor: tn.c }}>
                           {o.it.type === 'promemoria' && <TypeShape type="promemoria" only={o.it.onlyAlert} color={tn.c} done={done} size={10} />}
@@ -1891,7 +2061,7 @@ function GridView({ st, dates, anchor, sx, visN = 5, pass, newCat, sun, hol, hou
 
 /* ============ Mese ============ */
 const M_WEEKS = 26;
-function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, onOpen, onToggle, onOpenDay, onPinchOut, onSwipe, onVisible, side, short, extra }) {
+function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, onOpen, onToggle, onOpenDay, onPinchOut, onSwipe, onVisible, side, short, extra, onCtx }) {
   const today = todayStr();
   const ms = monthStart(anchor);
   // a scorrimento continuo: mezzo anno di settimane prima e dopo il mese guardato
@@ -1909,7 +2079,9 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
     return m;
   }, [st.items, days, pass]);
   const ref = useRef(null), scRef = useRef(null);
-  const lastTap = useRef({ d: null, t: 0 });
+  const lastTap = useRef({ d: null, t: 0 }), lastTouch = useRef(0);
+  /* clic destro (solo mouse): menu del giorno o dell'elemento */
+  const ctxOf = (what) => (e) => { e.preventDefault(); if (onCtx && Date.now() - lastTouch.current > 1500) onCtx({ x: e.clientX, y: e.clientY, ...what }); };
   const R = useRef({});
   R.current = { setTitles, onPinchOut, onSwipe, titles, onVisible, gStart, ms };
   // scorrimento continuo: la settimana in alto resta ferma quando cambia il mese guardato
@@ -1942,6 +2114,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
     const el = ref.current;
     let p = null, sw = null, last = null;
     const ts = (e) => {
+      lastTouch.current = Date.now();
       if (e.touches.length === 1) { sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; last = { ...sw }; return; }
       sw = null;
       if (e.touches.length !== 2) return;
@@ -1964,6 +2137,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
       }
     };
     const te = (e) => {
+      lastTouch.current = Date.now();
       if (e.touches.length < 2) p = null;
       if (sw && last && !e.touches.length) {
         const dx = last.x - sw.x, dy = last.y - sw.y;
@@ -2012,7 +2186,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
           const out = d.slice(0, 7) !== ms.slice(0, 7);
           const wk = wd(d) === 0 ? <span key={'w' + d} className="m-wk" title={t('wkLong', { n: isoWeek(d) })}>{isoWeek(d)}</span> : null;
           return [wk, (
-            <button key={d} className={'m-cell' + (out ? ' out' : '') + (d === anchor ? ' sel' : '') + (wd(d) > 4 || hol[d] ? ' we' : '') + (hol[d] ? ' hol' : '')} aria-label={fmtFull(d) + (hol[d] ? ' - ' + hol[d] : '')} title={hol[d] || undefined} onClick={() => tapDay(d)}>
+            <button key={d} className={'m-cell' + (out ? ' out' : '') + (d === anchor ? ' sel' : '') + (wd(d) > 4 || hol[d] ? ' we' : '') + (hol[d] ? ' hol' : '')} aria-label={fmtFull(d) + (hol[d] ? ' - ' + hol[d] : '')} title={hol[d] || undefined} onClick={() => tapDay(d)} onContextMenu={ctxOf({ cell: { date: d, start: null } })}>
               {free && dnum(d) === 1 && <span className="m-mo">{mab(d)}</span>}
               <span className={'m-n' + (d === today ? ' today' : '')}>{dnum(d)}</span>
               {showTitles ? (
@@ -2042,7 +2216,7 @@ function MonthView({ st, anchor, pass, titles, setTitles, free, hol, onSelect, o
           const done = isDone(it, o.date);
           const check = it.type === 'promemoria' && !it.onlyAlert;
           return (
-            <div key={o.key} className="m-row">
+            <div key={o.key} className="m-row" onContextMenu={ctxOf({ occ: o })}>
               <span className="m-time">{it.start != null && (o.date === anchor) ? fmtTime(it.start) : it.start != null ? '' : t('allDayShort')}</span>
               {check
                 ? <button className="chk" aria-label={t('markDone') + ': ' + it.title} onClick={() => onToggle(it, o.date)}><TypeShape type="promemoria" color={tn.c} done={done} size={15} /></button>
@@ -2278,8 +2452,8 @@ function GanttCatsSheet({ st, onClose, onSetCats, onSetting }) {
   }));
   const box = (state) => (
     <span className={'cb' + (state ? ' on' : '')}>
-      {state === 'mixed' ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 6h6" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></svg>
-        : state ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
+      {state === 'mixed' ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 6h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        : state ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
     </span>
   );
   return (
@@ -2360,6 +2534,8 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
   const [help, setHelp] = useState(false);
   const [autoSave, setAutoSave] = useState(false);
   const [folioPick, setFolioPick] = useState(false);
+  const [ai, setAi] = useState({ busy: false, err: null });
+  const alive = useRef(true);
   const touched = useRef(new Set());
   const recRef = useRef(null), taRef = useRef(null);
   const set = (k, v) => { touched.current.add(k); setF((p) => ({ ...p, [k]: v })); };
@@ -2411,7 +2587,26 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
     return () => { try { if (recRef.current) recRef.current.abort(); } catch (e) { /* niente */ } };
   }, []);
   useEffect(() => { if (autoSave) save(); }, [autoSave]);
+  useEffect(() => () => { alive.current = false; }, []);
   const stopMic = () => { if (listening && recRef.current) { try { recRef.current.stop(); } catch (e) { /* niente */ } } };
+  /* Interpreta con IA: il testo va al servizio, il blocco che torna passa dall'elenco "Da aggiungere" (niente viene salvato senza conferma) */
+  const askAi = async () => {
+    const tx = text.trim();
+    if (ai.busy) return;
+    if (!tx) { setAi({ busy: false, err: t('aiNoText') }); if (taRef.current) taRef.current.focus(); return; }
+    stopMic();
+    setAi({ busy: true, err: null });
+    try {
+      const block = await aiInterpret(tx, st.cats, st.settings.lang || 'it');
+      if (!alive.current) return;
+      if (!parseBlock(block, st.cats).length) { setAi({ busy: false, err: t('aiEmpty') }); return; }
+      setAi({ busy: false, err: null });
+      onBlock(block, 'ai');
+    } catch (e) {
+      if (!alive.current) return;
+      setAi({ busy: false, err: e.code === 'net' ? t('aiNet') : e.code === 'empty' ? t('aiEmpty') : e.code === 'code' ? t('aiCodeBad') : t('aiFail') + (e.code === 'bad' && e.message && e.message !== 'bad' ? ': ' + e.message : '.') });
+    }
+  };
   const multi = f.type === 'evento' && !!f.endDate && f.endDate > f.date;
   const setTime = (k, v) => {
     touched.current.add('time');
@@ -2474,7 +2669,11 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
               </div>
               <button className={'mic' + (listening ? ' on' : '')} aria-label={t('dictate')} onClick={mic}><UIcon n="mic" size={20} /></button>
             </div>
-            <button className="lnk sm" aria-expanded={help} onClick={() => setHelp(!help)}><UIcon n="help" size={16} />{t('voiceHelp')}</button>
+            <div className="ai-row">
+              <button className="lnk sm" aria-expanded={help} onClick={() => setHelp(!help)}><UIcon n="help" size={16} />{t('voiceHelp')}</button>
+              <button className="lnk sm ai-go" disabled={ai.busy} aria-busy={ai.busy} onClick={askAi}><UIcon n="ai" size={16} />{ai.busy ? t('aiBusy') : t('aiAsk')}</button>
+            </div>
+            {ai.err && <p className="ai-err" role="alert">{ai.err}</p>}
             {help && (
               <div className="vhelp">
                 <p>{t('voiceTxt')}</p>
@@ -2523,7 +2722,7 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
             </label>
             <div className="fl"><FL i="bell">{t('active')}</FL><Switch on={!f.off} label={t('active')} onChange={(v) => set('off', !v)} /></div>
             {!aDays.length && <label className="fl"><FL i="cal">{t('dateL')}</FL><input type="date" value={f.date || ''} onChange={(e) => setStartDate(e.target.value)} /></label>}
-            {IS_ANDROID && <a className="lnk" href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end"><TypeShape type="sveglia" color="var(--tealInk)" size={15} />{t('openAlarms')}</a>}
+            {IS_ANDROID && <a className="lnk" href="intent:#Intent;action=android.intent.action.SHOW_ALARMS;end"><TypeShape type="sveglia" color="var(--accInk)" size={15} />{t('openAlarms')}</a>}
             {IS_IOS && <p className="muted sm-p pt8">{t('alarmIos')}</p>}
             <p className="muted sm-p pt8">{t('alarmNote')}</p>
           </div>
@@ -2627,7 +2826,7 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
 }
 
 /* ============ Riepilogo di un elemento: tutto a colpo d'occhio, la matita porta alla modifica ============ */
-function ItemView({ st, it, occDate, onClose, onEdit, onToggleDone, onFolioPick, onFolioUnlink, onFolioCache, toast }) {
+function ItemView({ st, it, occDate, onClose, onEdit, onDuplicate, onDelete, onToggleDone, onFolioPick, onFolioUnlink, onFolioCache, toast }) {
   const d = occDate || it.date;
   const tn = catTone(st.cats, it.cat);
   const live = st.items.find((x) => x.id === it.id) || it;
@@ -2643,7 +2842,9 @@ function ItemView({ st, it, occDate, onClose, onEdit, onToggleDone, onFolioPick,
       <div className="sh-head iv-head">
         <span className="iv-type" style={{ color: tn.ink, background: tn.tint }}><TypeShape type={it.type} only={it.onlyAlert} done={done} color={tn.c} size={11} />{t(typeK)}</span>
         <span className="row-c">
-          <button className="ib" aria-label={t('editItem')} onClick={onEdit}><UIcon n="edit" size={20} /></button>
+          <button className="ib" aria-label={t('editItem')} title={t('editItem')} onClick={onEdit}><UIcon n="edit" size={20} /></button>
+          {onDuplicate && <button className="ib" aria-label={t('duplicate')} title={t('duplicate')} onClick={onDuplicate}><UIcon n="copy" size={20} /></button>}
+          {onDelete && <button className="ib del" aria-label={t('del')} title={t('del')} onClick={onDelete}><UIcon n="trash" size={20} /></button>}
           <button className="ib" aria-label={t('close')} onClick={onClose}><UIcon n="x" /></button>
         </span>
       </div>
@@ -2684,7 +2885,7 @@ function CatPicker({ st, current, onPick, onClose, onManage, onCreate }) {
     <button key={c.id} className={'li' + (sub ? ' sub' : '') + (current === c.id ? ' cur' : '')} onClick={() => pick(c.id)}>
       {sub ? <span className="dot" style={{ background: catTone(st.cats, c.id).c }} /> : <CatTile cats={st.cats} id={c.id} size={28} />}
       <span className={'li-t' + (sub ? '' : ' b')}>{c.name}</span>
-      {current === c.id && <UIcon n="check" size={18} color="var(--tealInk)" sw={2.4} />}
+      {current === c.id && <UIcon n="check" size={18} color="var(--accInk)" sw={2.4} />}
     </button>
   );
   return (
@@ -2729,7 +2930,7 @@ function CatPicker({ st, current, onPick, onClose, onManage, onCreate }) {
           })}
           <button className={'li' + (!current ? ' cur' : '')} onClick={() => pick(null)}>
             <span className="tile none dashed" style={{ width: 28, height: 28 }} /><span className="li-t muted">{t('unassigned')}</span>
-            {!current && <UIcon n="check" size={18} color="var(--tealInk)" sw={2.4} />}
+            {!current && <UIcon n="check" size={18} color="var(--accInk)" sw={2.4} />}
           </button>
         </div>
         <button className="lnk center" onClick={onManage}><Icon name="tag" size={16} sw={2} />{t('manageCats')}</button>
@@ -2743,7 +2944,7 @@ function ImportScreen({ st, drafts, origin, onClose, onConfirm, onPickCat }) {
   const [rows, setRows] = useState(() => drafts.map((d, i) => ({ ...d, k: i, on: !d.dup })));
   const upd = (k, p) => setRows((rs) => rs.map((r) => (r.k === k ? { ...r, ...p } : r)));
   const n = rows.filter((r) => r.on).length;
-  const originTxt = origin === 'link' ? t('fromLink') : origin === 'ics' ? t('fromIcs') : t('fromPaste');
+  const originTxt = origin === 'link' ? t('fromLink') : origin === 'ics' ? t('fromIcs') : origin === 'ai' ? t('fromAi') : t('fromPaste');
   return (
     <Screen title={t('toAdd')} onBack={onClose}>
       <p className="muted intro">{t('toAddTxt')}</p>
@@ -2758,7 +2959,7 @@ function ImportScreen({ st, drafts, origin, onClose, onConfirm, onPickCat }) {
           return (
             <div key={r.k} className={'imp' + (r.on ? '' : ' off')}>
               <button className={'cb' + (r.on ? ' on' : '')} role="checkbox" aria-checked={r.on} aria-label={r.title} onClick={() => upd(r.k, { on: !r.on })}>
-                {r.on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                {r.on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </button>
               <div className="imp-t">
                 <span className="row-c gap6"><TypeShape type={r.type} only={r.onlyAlert} color={tn.c} size={11} /><b>{r.title}</b></span>
@@ -2917,7 +3118,7 @@ function CatsScreen({ st, onBack, onEdit, onNew, onSetCats }) {
         {drag && drag.ind != null && <div className="drop-ind" style={{ top: drag.ind - 1 }} />}
       </div>
       <div className="unas"><span>{t('unassigned')}</span><span className="num">{unassigned}</span></div>
-      <div className="pad-x"><button className="btn wide" onClick={onNew}><UIcon n="plus" size={18} color="var(--tealInk)" />{t('newCat')}</button></div>
+      <div className="pad-x"><button className="btn wide" onClick={onNew}><UIcon n="plus" size={18} color="var(--accInk)" />{t('newCat')}</button></div>
     </Screen>
   );
 }
@@ -3004,16 +3205,16 @@ function CatEdit({ st, catId, parentId, onBack, onSave, onDelete, onOpenSub, onA
 
 
 /* ============ Importare da un'altra app con l'IA ============ */
-const AI_GUIDE = `# Istruzioni per l'IA: dati di calendario verso hora
+const AI_GUIDE = `# Istruzioni per l'IA: dati di calendario verso zenit
 
-Converti i dati che ti allego (export di un'altra app, testo copiato, foglio, foto di un'agenda) in un blocco di testo che hora sa leggere. Rispondi solo con il blocco, dentro un unico riquadro di codice, senza commenti.
+Converti i dati che ti allego (export di un'altra app, testo copiato, foglio, foto di un'agenda) in un blocco di testo che zenit sa leggere. Rispondi solo con il blocco, dentro un unico riquadro di codice, senza commenti.
 
 ## Formato
 
-Prima riga: \`#hora\`. Poi una riga per ogni elemento, campi separati da \` | \`:
+Prima riga: \`#zenit\`. Poi una riga per ogni elemento, campi separati da \` | \`:
 
 \`\`\`
-#hora
+#zenit
 13/10 07:00-07:45 | Corsa | evento | Personale | ripete mar gio sab
 14/10 18:30 | Spesa | promemoria | Casa | avviso 30 minuti
 23/10-25/10 | Lisbona | evento | Personale › Viaggio Lisbona | link: https://...
@@ -3039,13 +3240,13 @@ Prima riga: \`#hora\`. Poi una riga per ogni elemento, campi separati da \` | \`
 
 ## Dopo
 
-Copia il blocco e incollalo in hora: Impostazioni > Dati > Importa da un'altra app (riquadro "Incolla qui"), oppure nel campo "Scrivi o detta" del Nuovo. hora mostra l'elenco "Da aggiungere": controlla e conferma.
+Copia il blocco e incollalo in zenit: Impostazioni > Dati > Importa da un'altra app (riquadro "Incolla qui"), oppure nel campo "Scrivi o detta" del Nuovo. zenit mostra l'elenco "Da aggiungere": controlla e conferma.
 `;
 function AiImportScreen({ onBack, onRead, toast }) {
   const [txt, setTxt] = useState('');
   const copy = async () => {
     try { await navigator.clipboard.writeText(AI_GUIDE); toast(t('copied')); }
-    catch (e) { download('hora-istruzioni-ia.md', AI_GUIDE, 'text/markdown'); }
+    catch (e) { download('zenit-istruzioni-ia.md', AI_GUIDE, 'text/markdown'); }
   };
   return (
     <Screen title={t('aiImport')} onBack={onBack}>
@@ -3055,12 +3256,12 @@ function AiImportScreen({ onBack, onRead, toast }) {
         <div className="step"><b>2</b><span>{t('aiStep2')}</span></div>
         <div className="row-c gap8 pad-x">
           <button className="btn grow" onClick={copy}><UIcon n="copy" size={18} />{t('copyMd')}</button>
-          <button className="btn grow" onClick={() => download('hora-istruzioni-ia.md', AI_GUIDE, 'text/markdown')}><UIcon n="download" size={18} />{t('downloadMd')}</button>
+          <button className="btn grow" onClick={() => download('zenit-istruzioni-ia.md', AI_GUIDE, 'text/markdown')}><UIcon n="download" size={18} />{t('downloadMd')}</button>
         </div>
         <div className="step"><b>3</b><span>{t('aiStep3')}</span></div>
       </div>
       <div className="pad-x">
-        <textarea className="paste" rows={7} value={txt} placeholder={'#hora\n13/10 07:00 | ...'} aria-label={t('pasteHere')} onChange={(e) => setTxt(e.target.value)} />
+        <textarea className="paste" rows={7} value={txt} placeholder={'#zenit\n13/10 07:00 | ...'} aria-label={t('pasteHere')} onChange={(e) => setTxt(e.target.value)} />
         <button className="btn pri wide" disabled={!txt.trim()} onClick={() => onRead(txt)}>{t('readBlock')}</button>
       </div>
     </Screen>
@@ -3261,7 +3462,7 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
           {groups.map(groupCard)}
           {groupCard(null)}
           {!alarms.length && !groups.length && <p className="muted pad">{t('noAlarms')}</p>}
-          <div className="pad-x"><button className="btn wide" onClick={addGroup}><UIcon n="plus" size={18} color="var(--tealInk)" />{t('newGroup')}</button></div>
+          <div className="pad-x"><button className="btn wide" onClick={addGroup}><UIcon n="plus" size={18} color="var(--accInk)" />{t('newGroup')}</button></div>
           {st.settings.alarmTips !== false && tpls.length > 0 && (
             <section className="al-tpl">
               <div className="al-gh"><h3>{t('suggested')}</h3><button className="lnk sm" onClick={() => onSetting({ alarmTips: false })}>{t('hideTips')}</button></div>
@@ -3282,16 +3483,16 @@ function AgendaScreen({ st, tab: tab0, onBack, onOpen, onNewAlarm, onSaveItem, o
   );
 }
 
-/* ============ Sincronizzazione con Dropbox (cartella dell'app, file /hora.json) ============ */
-/* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). Vuota finché non viene fornita. */
-const DBX_KEY = '';
-const DBX = 'hora.dbx', UPD = 'hora.upd';
-const dbxGet = () => { try { return JSON.parse(localStorage.getItem(DBX)) || {}; } catch (e) { return {}; } };
-const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; try { localStorage.setItem(DBX, JSON.stringify(v)); } catch (e) { /* niente */ } return v; };
-const localUpd = () => { try { return +localStorage.getItem(UPD) || 0; } catch (e) { return 0; } };
-const setLocalUpd = (v) => { try { localStorage.setItem(UPD, String(v)); } catch (e) { /* niente */ } };
+/* ============ Sincronizzazione con Dropbox (cartella dell'app, file /zenit.json) ============ */
+/* Chiave dell'app Dropbox (App key, pubblica: con PKCE non serve il segreto). L'indirizzo di ritorno è quello da cui si apre l'app. */
+const DBX_KEY = 'h1lvzz0diw860jt';
+
+const dbxGet = () => { try { return JSON.parse(lsGet('dbx')) || {}; } catch (e) { return {}; } };
+const dbxSet = (p) => { const v = { ...dbxGet(), ...p }; lsSet('dbx', JSON.stringify(v)); return v; };
+const localUpd = () => { return +lsGet('upd') || 0; };
+const setLocalUpd = (v) => { lsSet('upd', String(v)); };
 /* dispositivo: identificativo locale e nome breve, per sapere chi sta modificando */
-const devId = () => { try { let v = localStorage.getItem('hora.dev'); if (!v) { v = uid() + uid(); localStorage.setItem('hora.dev', v); } return v; } catch (e) { return 'web'; } };
+const devId = () => { let v = lsGet('dev'); if (!v) { v = uid() + uid(); if (!lsSet('dev', v)) return 'web'; } return v; };
 const devName = () => { const u = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'web'; };
 const dbxLinked = () => !!(DBX_KEY && dbxGet().refresh);
 const redirectUri = () => location.origin + location.pathname;
@@ -3299,7 +3500,7 @@ const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replac
 async function dbxLink() {
   const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
-  sessionStorage.setItem('hora.dbx.v', v);
+  sessionStorage.setItem('zenit.dbx.v', v);
   location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id: DBX_KEY, response_type: 'code', code_challenge: ch, code_challenge_method: 'S256', redirect_uri: redirectUri(), token_access_type: 'offline' });
 }
 async function dbxToken(params) {
@@ -3313,9 +3514,9 @@ async function dbxFinish() {
   if (typeof location === 'undefined' || !DBX_KEY) return false;
   const code = new URLSearchParams(location.search).get('code');
   let v = null;
-  try { v = sessionStorage.getItem('hora.dbx.v'); } catch (e) { /* niente */ }
+  try { v = sessionStorage.getItem('zenit.dbx.v'); } catch (e) { /* niente */ }
   if (!code || !v) return false;
-  try { history.replaceState(null, '', location.pathname); sessionStorage.removeItem('hora.dbx.v'); } catch (e) { /* niente */ }
+  try { history.replaceState(null, '', location.pathname); sessionStorage.removeItem('zenit.dbx.v'); } catch (e) { /* niente */ }
   await dbxToken({ code, grant_type: 'authorization_code', redirect_uri: redirectUri(), code_verifier: v });
   return true;
 }
@@ -3327,19 +3528,19 @@ async function dbxAccess() {
 }
 async function dbxDown() {
   const a = await dbxAccess();
-  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Dropbox-API-Arg': JSON.stringify({ path: '/hora.json' }) } });
+  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Dropbox-API-Arg': JSON.stringify({ path: '/zenit.json' }) } });
   if (r.status === 409) return null;
   if (!r.ok) throw new Error('down');
   return r.json();
 }
 async function dbxUp(data) {
   const a = await dbxAccess();
-  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: '/hora.json', mode: 'overwrite', mute: true }) }, body: JSON.stringify(data) });
+  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: '/zenit.json', mode: 'overwrite', mute: true }) }, body: JSON.stringify(data) });
   if (!r.ok) throw new Error('up');
 }
 async function dbxUnlink() {
   try { const a = await dbxAccess(); await fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + a } }); } catch (e) { /* niente */ }
-  try { localStorage.removeItem(DBX); } catch (e) { /* niente */ }
+  lsSet('dbx', null); try { localStorage.removeItem('hora.dbx'); } catch (e) { /* niente */ }
 }
 
 /* ============ Impostazioni: elenco in alto, poi gruppi su un solo fondo tenue ============ */
@@ -3358,6 +3559,8 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
   const known = PLACES.some((p) => p[0] === sun.name);
   const readFile = (e, cb) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result)); r.readAsText(f); };
   const th = st.settings.theme || 'auto';
+  /* codice per l'inserimento con l'IA: solo su questo dispositivo */
+  const [code, setCode] = useState(aiCode);
   return (
     <Screen title={t('settings')} onBack={onBack}>
       <SGroup icon="palette" title={t('sLook')}>
@@ -3412,12 +3615,15 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
         <button className="li" onClick={() => jRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impJson')}</span></button>
         <button className="li" onClick={() => iRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impIcs')}</span></button>
         <button className="li" onClick={onAi}><SIcon n="ai" /><span className="li-t col"><span>{t('aiImport')}</span><small>{t('aiShort')}</small></span><UIcon n="right" size={14} sw={2.4} color="var(--muted)" /></button>
+        <label className="li"><SIcon n="ai" /><span className="li-t col"><span>{t('aiCodeL')}</span><small>{t('aiCodeTxt')}</small></span>
+          <input className="li-in" type="password" autoComplete="off" value={code} aria-label={t('aiCodeL')} placeholder={t('aiCodePh')} onChange={(e) => { setCode(e.target.value); setAiCode(e.target.value.trim()); }} />
+        </label>
         <input ref={jRef} type="file" accept=".json,application/json" hidden onChange={(e) => readFile(e, onImportJson)} />
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>
       <div className="about">
-        <Mark size={36} dark={isDark()} />
-        <div><b className="wm">hora</b> {VERSION}</div>
+        <Logo h={64} />
+        <div>{t('version', { v: VERSION })}</div>
         <small>{t('splashSub')}</small>
         <small>{t('localTxt')}</small>
         <small><b>nautargo</b></small>
@@ -3428,7 +3634,7 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
 
 /* ============ 1.7: da fare del giorno, nota in folio, esportazione a scelta, pannello del giorno ============ */
 
-/* ---- Da fare: una lista semplice per giorno, che resta in hora ---- */
+/* ---- Da fare: una lista semplice per giorno, che resta in zenit ---- */
 function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
   const [txt, setTxt] = useState('');
   const [edit, setEdit] = useState(null);
@@ -3471,7 +3677,7 @@ function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
         </ul>
       )}
       <div className="td-add">
-        <UIcon n="plus" size={16} color="var(--tealInk)" />
+        <UIcon n="plus" size={16} color="var(--accInk)" />
         <input ref={inRef} value={txt} placeholder={t('todoPh')} aria-label={t('todoPh')} enterKeyHint="done" onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
         {txt.trim() && <button className="lnk" onClick={add}>{t('add')}</button>}
       </div>
@@ -3481,8 +3687,8 @@ function TodoBox({ date, list = [], onChange, onMove, strip, open, onOpen }) {
 }
 
 /* ---- Nota in folio: un Foglio legato a un evento, a una serie o a più eventi ---- */
-/* indirizzo di folio; per le prove in locale si può cambiare con localStorage 'hora.folio' */
-const FOLIO_URL = (() => { try { const v = localStorage.getItem('hora.folio'); if (v && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(v)) return v; } catch (e) { /* niente */ } return 'https://folio.nautargo.com/'; })();
+/* indirizzo di folio; per le prove in locale si può cambiare con la chiave locale 'zenit.folio' */
+const FOLIO_URL = (() => { try { const v = lsGet('folio'); if (v && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(v)) return v; } catch (e) { /* niente */ } return 'https://folio.nautargo.com/'; })();
 const FOLIO_ORIGIN = FOLIO_URL.replace(/\/$/, '');
 const folioWhen = (it, d) => (it ? whenText(it, d || it.date) + (it.repeat && it.repeat.f !== 'none' ? ', ' + repText(it.repeat) : '') : '');
 export function folioUrl(f, it, d) {
@@ -3491,7 +3697,7 @@ export function folioUrl(f, it, d) {
   return FOLIO_URL + '#hora?' + new URLSearchParams({ id: f.id, t: f.title || (it && it.title) || '', q: folioWhen(it, d) }).toString();
 }
 /* ponte con folio: una pagina di folio aperta in modo invisibile legge, crea e riscrive i Fogli.
-   Stesso dominio (nautargo.com): folio vede i propri dati anche dentro hora. Senza risposta, si apre folio. */
+   Stesso dominio (nautargo.com): folio vede i propri dati anche dentro zenit. Senza risposta, si apre folio. */
 const PONTE = { fr: null, ready: null, ok: false, n: 0, wait: new Map(), subs: new Set() };
 function ponte() {
   if (PONTE.ready) return PONTE.ready;
@@ -3539,7 +3745,7 @@ function mdLite(md, max = 12) {
     const l = raw.trimEnd();
     if (/^```/.test(l.trim())) { code = !code; continue; }
     if (!l.trim() || /^\s*<!--.*-->\s*$/.test(l) || /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(l) || /^\s*([-*_])\1{2,}\s*$/.test(l)) continue;
-    if (/^\s*\[[^\]]*\]\(https:\/\/hora\.nautargo\.com\/[^)]*\)\s*$/.test(l)) continue;
+    if (/^\s*\[[^\]]*\]\(https:\/\/(?:zenit|hora)\.nautargo\.com\/[^)]*\)\s*$/.test(l)) continue;
     const k = out.length;
     let m;
     if (code) out.push(<code key={k} className="fo-l code">{l}</code>);
@@ -3552,7 +3758,7 @@ function mdLite(md, max = 12) {
   }
   return out;
 }
-/* collegamento incollato da folio ("Copia collegamento") o da hora */
+/* collegamento incollato da folio ("Copia collegamento") o da zenit */
 export function parseFolioLink(s) {
   const v = String(s || '').trim();
   let m = v.match(/#foglio=([^&\s]+)/);
@@ -3566,7 +3772,7 @@ function FolioSheet({ st, it, onLink, onPick, onClose, onMade }) {
   const [paste, setPaste] = useState('');
   const same = st.items.filter((x) => x.id !== it.id && x.type !== 'sveglia' && norm(x.title || '') && norm(x.title || '') === norm(it.title || ''));
   const [all, setAll] = useState(false);
-  /* note già legate ad altri elementi di hora */
+  /* note già legate ad altri elementi di zenit */
   const known = useMemo(() => {
     const m = new Map();
     for (const x of st.items) if (x.folio && x.id !== it.id) { const k = x.folio.by + ':' + x.folio.id; if (!m.has(k)) m.set(k, { f: x.folio, n: 0, title: x.folio.title || x.title }); m.get(k).n++; }
@@ -3578,7 +3784,7 @@ function FolioSheet({ st, it, onLink, onPick, onClose, onMade }) {
     if (onPick) { onPick(f, create); onClose(); return; }
     onLink(ids(), f); onClose();
     if (!create) return;
-    /* con il ponte pronto il Foglio nasce in folio senza lasciare hora; altrimenti si apre folio */
+    /* con il ponte pronto il Foglio nasce in folio senza lasciare zenit; altrimenti si apre folio */
     if (PONTE.ok) folioCreate(f, it).then((r) => { if (r && r.ok) onMade && onMade(f, r.nota); else openExt(folioUrl(f, it)); });
     else openExt(folioUrl(f, it));
   };
@@ -3889,13 +4095,15 @@ function systemNotify(body, tag) {
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then((r) => r.showNotification('hora', { body, tag, icon: 'icon-192.png', badge: 'icon-192.png' })).catch(() => {});
-    } else new Notification('hora', { body, tag, icon: 'icon-192.png' });
+      navigator.serviceWorker.ready.then((r) => r.showNotification('zenit', { body, tag, icon: 'icon-192.png', badge: 'icon-192.png' })).catch(() => {});
+    } else new Notification('zenit', { body, tag, icon: 'icon-192.png' });
   } catch (e) { /* niente */ }
 }
 const sysLang = () => { try { return (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en'; } catch (e) { return 'it'; } };
 const SX_BUF = 14;
-const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const vwNow = () => { try { return document.documentElement.clientWidth || window.innerWidth || 0; } catch (e) { return 0; } };
+const vhNow = () => { try { return window.innerHeight || 800; } catch (e) { return 800; } };
+const CheckMark = () => <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /* ============ Filtro: tipi e categorie ============ */
 function FilterSheet({ st, filter, onChange, onClose }) {
@@ -3919,7 +4127,7 @@ function FilterSheet({ st, filter, onChange, onClose }) {
         <div className="chips">
           {[['evento', 'events'], ['promemoria', 'reminders'], ['sveglia', 'alarms']].map(([v, k]) => {
             const on = filter.types.includes(v);
-            return <button key={v} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { const ts = tog(filter.types, v); if (ts.length) onChange({ ...filter, types: ts }); }}><TypeShape type={v} color={on ? 'var(--tealDeep)' : 'var(--muted)'} size={12} />{t(k)}</button>;
+            return <button key={v} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { const ts = tog(filter.types, v); if (ts.length) onChange({ ...filter, types: ts }); }}><TypeShape type={v} color={on ? 'var(--accDeep)' : 'var(--muted)'} size={12} />{t(k)}</button>;
           })}
         </div>
         <div className="lbl">{t('categories')}</div>
@@ -3954,16 +4162,19 @@ export function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', theme === 'dark' ? '#0F1A20' : '#F3F4F1');
+    if (m) m.setAttribute('content', theme === 'dark' ? '#0F1115' : '#EEF1F6');
   }, [theme]);
   useEffect(() => { saveState(st); }, [st]);
   const stRef = useRef(st);
   stRef.current = st;
 
   const [splash, setSplash] = useState(() => st.settings.splash !== false);
-  const [view, setView] = useState('grid');
-  const [days, setDays] = useState(1);
-  const [anchor, setAnchor] = useState(todayStr());
+  /* vista: l'ultima usata su questo dispositivo; al primo accesso Settimana sugli schermi larghi */
+  const view0 = useState(() => initialView(loadView(), vwNow()))[0];
+  const [view, setView] = useState(view0.view);
+  const [days, setDays] = useState(view0.days);
+  const [anchor, setAnchor] = useState(() => anchorFor(view0.days, todayStr(), !!st.settings.freeScroll));
+  useEffect(() => { saveView(view, days); }, [view, days]);
   const [filter, setFilter] = useState(NO_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
   const [hourH, setHourH] = useState(st.settings.hourH || 48);
@@ -3977,11 +4188,14 @@ export function App() {
   const [stack, setStack] = useState([]);
   const [confirm, setConfirm] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+  const [choice, setChoice] = useState(null);
+  const [ctx, setCtx] = useState(null);
   const toastT = useRef(null);
   const fabRef = useRef(null), mainRef = useRef(null);
   const today = todayStr();
 
-  const toast = (m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(null), 2600); };
+  /* avviso breve; con un'azione (Annulla) resta più a lungo */
+  const toast = (m, act) => { setToastMsg({ m, act: act || null }); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(null), act ? 7000 : 2600); };
   /* modifiche bloccate se un altro dispositivo collegato a Dropbox sta modificando: si chiede se proseguire da qui */
   const lockRef = useRef(false), claimRef = useRef(null);
   const guard = (fn) => {
@@ -4018,10 +4232,53 @@ export function App() {
       return { ...x, doneDates: dd };
     })
   })));
-  const askDelete = (it) => guard(() => setConfirm({
-    q: t('delItemQ'), txt: it.repeat && it.repeat.f !== 'none' ? t('delItemRep') : null, ok: t('del'), danger: true,
-    onOk: () => { setSt((s) => ({ ...s, items: s.items.filter((x) => x.id !== it.id) })); setSheet(null); setConfirm(null); toast(t('deleted')); }
-  }));
+  /* annulla dell'ultima operazione di incolla, duplica o elimina (un solo livello) */
+  const undoRef = useRef(null);
+  const doUndo = () => {
+    const u = undoRef.current;
+    if (!u) return false;
+    guard(() => {
+      undoRef.current = null;
+      setSt((s) => ({ ...s, items: u.del ? s.items.filter((x) => x.id !== u.del) : s.items.some((x) => x.id === u.put.id) ? s.items.map((x) => (x.id === u.put.id ? u.put : x)) : [...s.items, u.put] }));
+      toast(t('undone'));
+    });
+    return true;
+  };
+  const withUndo = (msg, u) => { undoRef.current = u; toast(msg, { label: t('undo'), fn: doUndo }); };
+  /* elimina: tutto l'elemento, oppure di una serie solo un'occorrenza (mode one) o da un'occorrenza in poi (mode next) */
+  const removeItem = (it, mode, d) => {
+    const cur = stRef.current.items.find((x) => x.id === it.id);
+    if (!cur) { setConfirm(null); setChoice(null); return; }
+    const next = mode === 'one' ? skipOcc(cur, d) : mode === 'next' ? cutSeries(cur, d) : null;
+    setSt((s) => ({ ...s, items: next ? s.items.map((x) => (x.id === cur.id ? next : x)) : s.items.filter((x) => x.id !== cur.id) }));
+    setSheet(null); setConfirm(null); setChoice(null);
+    withUndo(t('deleted'), { put: cur });
+  };
+  const askDelete = (it, d) => guard(() => {
+    const cur = stRef.current.items.find((x) => x.id === it.id) || it;
+    if (cur.type !== 'sveglia' && isRepeating(cur) && isOccurrence(cur, d)) {
+      setChoice({ q: t('delSeriesQ'), txt: t('delSeriesTxt', { d: fmtDayShort(d) }), opts: [
+        { label: t('delOne'), fn: () => removeItem(cur, 'one', d) },
+        { label: t('delNext'), fn: () => removeItem(cur, 'next', d) },
+        { label: t('delAll'), danger: true, fn: () => removeItem(cur, 'all') }
+      ] });
+      return;
+    }
+    setConfirm({ q: t('delItemQ'), txt: isRepeating(cur) ? t('delItemRep') : null, ok: t('del'), danger: true, onOk: () => removeItem(cur, 'all') });
+  });
+  /* copia, incolla, duplica: la copia è un elemento singolo, lasciato selezionato per trascinarlo */
+  const selApi = useRef({});
+  const clipRef = useRef(null);
+  const [hasClip, setHasClip] = useState(false);
+  const copyItem = (o) => { clipRef.current = { it: o.it, date: o.date }; setHasClip(true); toast(t('copied')); };
+  const addCopy = (src, d, at, msg) => guard(() => {
+    const n = copyOcc(src, d, at);
+    setSt((s) => ({ ...s, items: [...s.items, n] }));
+    if (selApi.current.setSel) selApi.current.setSel(n.id + '@' + n.date);
+    withUndo(msg, { del: n.id });
+  });
+  const duplicate = (o) => addCopy(o.it, o.date, null, t('duplicated'));
+  const pasteAt = (cell) => { const c = clipRef.current; if (c) addCopy(c.it, c.date, cell, t('pasted')); };
 
   /* da fare del giorno */
   const setTodos = (d, list) => guard(() => setSt((s) => { const td = { ...(s.todos || {}) }; if (list.length) td[d] = list; else delete td[d]; return { ...s, todos: td }; }));
@@ -4053,9 +4310,9 @@ export function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const doExport = (fmt, sel, everything) => {
     const d = todayStr();
-    if (fmt === 'ics') { download(`hora-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
-    if (everything) { download(`hora-backup-${d}.json`, JSON.stringify({ app: 'hora', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
-    download(`hora-parziale-${d}.json`, JSON.stringify({ app: 'hora', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
+    if (fmt === 'ics') { download(`zenit-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
+    if (everything) { download(`zenit-backup-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
+    download(`zenit-parziale-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
   };
 
   /* categorie */
@@ -4182,7 +4439,7 @@ export function App() {
   const applyRemote = (r) => { fromSync.current = true; setSt((s) => ({ ...s, items: r.items || [], cats: r.cats || [], alarmGroups: r.alarmGroups || [], todos: 'todos' in r ? r.todos || {} : s.todos || {} })); setLocalUpd(r.updated || Date.now()); };
   const upload = async () => {
     const s0 = stRef.current, u = localUpd() || Date.now();
-    await dbxUp({ app: 'hora', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
+    await dbxUp({ app: 'zenit', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
     dbxSet({ last: u });
   };
   const doSync = async (manual) => {
@@ -4331,12 +4588,22 @@ export function App() {
   }, []);
   const goDate = (v) => { if (!v) return; setAnchor(v); setNonce((n) => n + 1); };
   /* tablet e computer: accanto al calendario il pannello del giorno */
-  const vwNow = () => { try { return document.documentElement.clientWidth || window.innerWidth || 0; } catch (e) { return 0; } };
-  const vhNow = () => { try { return window.innerHeight || 800; } catch (e) { return 800; } };
   const [vw, setVw] = useState(vwNow);
   const [vh, setVh] = useState(vhNow);
   useEffect(() => { const r = () => { setVw(vwNow()); setVh(vhNow()); }; window.addEventListener('resize', r); window.addEventListener('orientationchange', r); return () => { window.removeEventListener('resize', r); window.removeEventListener('orientationchange', r); }; }, []);
   const short = vh < 520;
+  /* barra estesa: tasti separati da 760 px, da 1.180 px anche Nuovo, Impostazioni e tema */
+  const wide = vw >= WIDE_W && !short, desk = vw >= DESK_W && !short;
+  /* zoom verticale dal cursore: l'ora al centro resta al centro */
+  const zoomT = useRef(null);
+  const zoomTo = (v) => {
+    const h = Math.max(24, Math.min(160, v)), h0 = hourHRef.current;
+    const el = mainRef.current && mainRef.current.querySelector('.g-scroll');
+    const cy = el ? el.clientHeight / 2 : 0, st0 = el ? el.scrollTop : 0;
+    setHourH(h);
+    if (el) requestAnimationFrame(() => { el.scrollTop = (st0 + cy) * (h / h0) - cy; });
+    clearTimeout(zoomT.current); zoomT.current = setTimeout(commitHourH, 400);
+  };
   const side = (view === 'month' && vw >= 760) || (view === 'grid' && (days <= 3 ? vw >= 760 : vw >= 1180));
   const [selDay, setSelDay] = useState(null);
   const panelDay = view === 'month' ? anchor : selDay && vis.includes(selDay) ? selDay : vis.includes(today) ? today : vis[0];
@@ -4359,6 +4626,48 @@ export function App() {
   const newDate = () => (view === 'gantt' ? today : view === 'month' ? anchor : vis.includes(today) ? today : vis[0]);
   const newSheet = (autoMic) => guard(() => setSheet({ item: newItem({ date: newDate(), cat: newCat }), isNew: true, autoMic }));
   const onNewAt = (d) => guard(() => setSheet({ item: newItem({ date: d.date, start: d.start, end: d.end, cat: newCat }), isNew: true, preset: true }));
+  const fabNew = (autoMic) => { if (draft && view === 'grid') { const d = draft; setDraft(null); onNewAt(d); } else newSheet(autoMic); };
+  /* Ctrl+V: stessa posizione dell'originale; se quel giorno non è in vista, il primo giorno guardato */
+  const pasteSame = () => {
+    const c = clipRef.current;
+    if (!c) return false;
+    const d = view === 'grid' && !vis.includes(c.date) ? vis[0] : view === 'month' && c.date.slice(0, 7) !== anchor.slice(0, 7) ? anchor : c.date;
+    addCopy(c.it, c.date, d !== c.date ? { date: d } : null, t('pasted'));
+    return true;
+  };
+  /* menu del clic destro: su un elemento o su una cella vuota */
+  const ctxItems = (c) => (c.occ ? [
+    { k: 'copy', icon: 'copy', fn: () => copyItem(c.occ) },
+    { k: 'duplicate', icon: 'plus', fn: () => duplicate(c.occ) },
+    { k: 'editItem', icon: 'edit', fn: () => guard(() => setSheet({ item: c.occ.it, occDate: c.occ.date, isNew: false, view: false })) },
+    { k: 'del', icon: 'trash', danger: true, fn: () => askDelete(c.occ.it, c.occ.date) }
+  ] : [
+    { k: 'pasteHere', icon: 'paste', off: !hasClip, fn: () => pasteAt(c.cell) },
+    { k: 'newItem', icon: 'plus', fn: () => (c.cell.start != null ? onNewAt({ date: c.cell.date, start: c.cell.start, end: Math.min(c.cell.start + 60, 1440) }) : guard(() => setSheet({ item: newItem({ date: c.cell.date, cat: newCat }), isNew: true }))) }
+  ]);
+  /* tastiera: Ctrl/Cmd+C, V, Z e Canc, non mentre si scrive o con un foglio aperto */
+  const keyRef = useRef(null);
+  keyRef.current = (e) => {
+    const el = document.activeElement, tag = el && el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+    if (document.querySelector('.ov, .screen, .splash, .ctx-ov')) return;
+    const mod = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+    if (e.altKey || (mod && e.shiftKey)) return;
+    const o = view === 'grid' ? selApi.current.occ : null;
+    const picked = () => { try { return !!String(window.getSelection() || ''); } catch (x) { return false; } };
+    if (mod && k === 'c') { if (o && !o.draft && !picked()) { e.preventDefault(); copyItem(o); } }
+    else if (mod && k === 'v') { if (pasteSame()) e.preventDefault(); }
+    else if (mod && k === 'z') { if (doUndo()) e.preventDefault(); }
+    else if (!mod && (k === 'delete' || k === 'backspace') && o) {
+      e.preventDefault();
+      if (o.draft) { setDraft(null); selApi.current.setSel(null); } else askDelete(o.it, o.date);
+    }
+  };
+  useEffect(() => {
+    const k = (e) => keyRef.current(e);
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
   const onSaveSheet = (it, extra) => {
     const isNew = sheet && sheet.isNew;
     saveItem(it);
@@ -4425,7 +4734,7 @@ export function App() {
     <div className={'app' + (side ? ' has-side' : '')}>
       <header className="hdr">
         <div className={'hdr1' + (compact ? ' compact' : '')}>
-          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><b className="wm">hora</b></button>
+          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={38} tight /></button>
           <nav className="seg tabs" ref={navRef} aria-label={t('views')}>
             <button className={view === 'grid' && days < 7 ? 'on' : ''} aria-label={view === 'grid' ? dayTab : t('day')} onClick={() => { setView('grid'); setDays(1); }}><UIcon n={view === 'grid' ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{view === 'grid' ? dayTab : t('day')}</span></button>
             <button className={view === 'grid' && days === 7 ? 'on' : ''} aria-label={t('week')} onClick={() => { setView('grid'); toDays(7); }}><UIcon n="week" size={18} sw={1.7} /><span>{t('week')}</span></button>
@@ -4435,22 +4744,36 @@ export function App() {
           <span className="hdr-x">
             <button className="ib" aria-label={t('evRem')} title={t('evRem')} onClick={() => push({ kind: 'agenda', tab: 'list' })}><UIcon n="list" size={20} /></button>
             <button className="ib" aria-label={t('alarms')} title={t('alarms')} onClick={() => push({ kind: 'agenda', tab: 'alarms' })}><TypeShape type="sveglia" color="currentColor" size={19} /></button>
-            {!compact && <button className="ib" aria-label={t('search')} title={t('search')} onClick={() => push({ kind: 'search' })}><UIcon n="search" /></button>}
+            {!compact && !wide && <button className="ib" aria-label={t('search')} title={t('search')} onClick={() => push({ kind: 'search' })}><UIcon n="search" /></button>}
           </span>
         </div>
-        <div className="hdr2">
+        <div className={'hdr2' + (wide ? ' wide' : '')}>
           <h1 ref={h1Ref} className={'tf' + tfmt} {...lpTitle} title={t('goDate')}>{title}</h1>
           <div className="row-c gap6">
             {sync.ro && <button className="ctl ro" title={t('roHere')} onClick={() => guard(() => {})}><UIcon n="eye" size={17} /><span>{t('roShort')}</span></button>}
-            {view !== 'gantt' && (
-              <button className={'ctl filt' + (fOn ? ' on' : '')} aria-label={t('filter')} aria-pressed={fOn} onClick={() => setFilterOpen(true)}><UIcon n="filter" size={18} />{fOn && <i />}</button>
+            {wide && view === 'grid' && (
+              <label className="zoom" title={t('zoomTxt')}><UIcon n="zoom" size={16} /><input type="range" min="24" max="160" step="2" value={Math.round(hourH)} aria-label={t('zoom')} onChange={(e) => zoomTo(+e.target.value)} /></label>
             )}
-            <button className="ctl txt today" {...lpToday} aria-haspopup="menu" title={t('today') + ' - ' + t('moreHint')}>{t('today')}<i className="corner" /></button>
+            {view !== 'gantt' && (
+              <button className={'ctl filt' + (wide ? ' lab' : '') + (fOn ? ' on' : '')} aria-label={t('filter')} aria-pressed={fOn} onClick={() => setFilterOpen(true)}><UIcon n="filter" size={18} />{wide && <span>{t('filter')}</span>}{fOn && <i />}</button>
+            )}
+            {wide && <button className="ctl lab" onClick={() => push({ kind: 'search' })}><UIcon n="search" size={17} /><span>{t('search')}</span></button>}
+            {wide && <button className="ctl lab" onClick={openPick}><UIcon n="cal" size={17} /><span>{t('goDate')}</span></button>}
+            {wide
+              ? <button className="ctl txt today" onClick={goToday}>{t('today')}</button>
+              : <button className="ctl txt today" {...lpToday} aria-haspopup="menu" title={t('today') + ' - ' + t('moreHint')}>{t('today')}<i className="corner" /></button>}
             {view !== 'gantt' && (
               <span className="ctl-pair">
                 <button className="ctl" aria-label={t('prev')} {...lpPrev}><UIcon n="left" size={17} sw={2.1} /></button>
                 <button className="ctl" aria-label={t('next')} {...lpNext}><UIcon n="right" size={17} sw={2.1} /></button>
               </span>
+            )}
+            {desk && (
+              <>
+                <button className="ctl lab new" onClick={() => fabNew(false)}><UIcon n="plus" size={17} sw={2.3} /><span>{t('newItem')}</span></button>
+                <button className="ctl lab" onClick={() => push({ kind: 'settings' })}><UIcon n="gear" size={17} /><span>{t('settings')}</span></button>
+                <button className="ctl" aria-label={t('themeSwitch')} title={t('themeSwitch')} onClick={() => setSettings({ theme: theme === 'dark' ? 'light' : 'dark' })}><UIcon n={theme === 'dark' ? 'sun' : 'moon'} size={17} /></button>
+              </>
             )}
           </div>
         </div>
@@ -4461,14 +4784,14 @@ export function App() {
         {view === 'grid' && (
           <GridView st={st} dates={dates} anchor={anchor} sx={sx} visN={days} pass={pass} newCat={newCat} sun={sun} hol={hol} hourH={hourH} setHourH={setHourH} commitHourH={commitHourH} onOpen={openOcc}
             onSave={(it) => saveItem(it)} onToggle={toggleDone} onShift={(dir) => setAnchor((a) => addDays(a, dir * (days === 7 ? 7 : 1)))} onPinchDays={pinchDays}
-            onSwipe={step} onVisible={setAnchor} onNewAt={onNewAt} nonce={nonce} draft={draft} setDraft={setDraft} />
+            onSwipe={step} onVisible={setAnchor} onNewAt={onNewAt} nonce={nonce} draft={draft} setDraft={setDraft} selApi={selApi} onCtx={setCtx} />
         )}
         {view === 'month' && (
           <MonthView st={st} anchor={anchor} pass={pass} titles={!!st.settings.monthTitles} setTitles={(v) => setSettings({ monthTitles: v })} free={free} hol={hol}
             onVisible={(m) => setAnchor((a) => m.slice(0, 8) + pad(Math.min(dnum(a), daysInMonth(m))))}
             onSelect={setAnchor} onOpen={openOcc} onToggle={toggleDone} onOpenDay={openDay} side={side} short={short}
             extra={<TodoBox key={anchor} {...todoProps(anchor)} />}
-            onPinchOut={() => { setView('grid'); toDays(7); }} onSwipe={step} />
+            onPinchOut={() => { setView('grid'); toDays(7); }} onSwipe={step} onCtx={setCtx} />
         )}
         {view === 'gantt' && (
           <GanttView st={st} anchor={anchor} scale={gScale} hols={hols} setScale={(v) => setSettings({ ganttScale: v })} onOpenItem={openOcc} onCats={() => setGanttCats(true)} nonce={nonce}
@@ -4480,16 +4803,18 @@ export function App() {
             onOpenDay={view === 'month' || days > 1 ? openDay : null} mini={view !== 'month' && vh >= 600} />
         )}
       </main>
-      <button ref={fabRef} className={'fab' + (draft ? ' ready' : '')} aria-label={t('add')} onClick={() => { if (draft && view === 'grid') { const d = draft; setDraft(null); onNewAt(d); } else newSheet(true); }}><UIcon n="plus" size={26} sw={2.2} /></button>
+      <button ref={fabRef} className={'fab' + (draft ? ' ready' : '')} aria-label={t('add')} onClick={() => fabNew(true)}><UIcon n="plus" size={26} sw={2.2} /></button>
 
       {sheet && sheet.view && (
         <ItemView key={'v' + sheet.item.id} st={st} it={sheet.item} occDate={sheet.occDate} onClose={() => setSheet(null)} onToggleDone={toggleDone}
           onFolioPick={() => guard(() => setFolioFor(sheet.item.id))} onFolioUnlink={() => setFolio([sheet.item.id], null)} onFolioCache={cacheFolio} toast={toast}
-          onEdit={() => guard(() => setSheet((x) => ({ ...x, view: false })))} />
+          onEdit={() => guard(() => setSheet((x) => ({ ...x, view: false })))}
+          onDuplicate={() => { const s0 = sheet; setSheet(null); duplicate({ it: st.items.find((x) => x.id === s0.item.id) || s0.item, date: s0.occDate || s0.item.date }); }}
+          onDelete={() => askDelete(sheet.item, sheet.occDate)} />
       )}
       {sheet && !sheet.view && (
         <ItemSheet key={sheet.item.id} st={st} init={sheet.item} occDate={sheet.occDate} isNew={sheet.isNew} autoMic={sheet.autoMic} preset={sheet.preset}
-          onClose={() => setSheet(null)} onSave={onSaveSheet} onDelete={askDelete} onPickCat={openPicker} onBlock={openBlock}
+          onClose={() => setSheet(null)} onSave={onSaveSheet} onDelete={(it) => askDelete(it, sheet.occDate)} onPickCat={openPicker} onBlock={openBlock}
           onToggleDone={toggleDone} toast={toast} />
       )}
       {folioFor && st.items.some((x) => x.id === folioFor) && <FolioSheet st={st} it={st.items.find((x) => x.id === folioFor)} onLink={setFolio} onMade={(f, n) => { cacheFolio(f, n); toast(t('folioMade')); }} onClose={() => setFolioFor(null)} />}
@@ -4512,8 +4837,15 @@ export function App() {
         </Sheet>
       )}
       {datePick && <DatePicker value={view === 'grid' ? vis[0] : anchor} onPick={(d) => { goDate(view === 'grid' && days === 5 && wd(d) < 5 ? startOfWeek(d) : d); }} onClose={() => setDatePick(false)} />}
+      {ctx && <CtxMenu x={ctx.x} y={ctx.y} items={ctxItems(ctx)} onClose={() => setCtx(null)} />}
       {confirm && <Confirm {...confirm} onCancel={() => setConfirm(null)} />}
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {choice && <Choice {...choice} onCancel={() => setChoice(null)} />}
+      {toastMsg && (
+        <div className={'toast' + (toastMsg.act ? ' act' : '')} role="status">
+          <span>{toastMsg.m}</span>
+          {toastMsg.act && <button onClick={() => { const a = toastMsg.act; clearTimeout(toastT.current); setToastMsg(null); a.fn(); }}>{toastMsg.act.label}</button>}
+        </div>
+      )}
       {newVer && !splash && (
         <div className="upd" role="status">
           <UIcon n="info" size={18} /><span>{t('newVer', { v: newVer })}</span>
