@@ -60,7 +60,7 @@ const STR = {
     copyMd: 'Copia istruzioni', downloadMd: 'Scarica .md', pasteHere: 'Incolla qui', readBlock: 'Leggi e controlla',
     /* 1.7 */
     version: 'versione {v}', wkShort: 'S', wkLong: 'Settimana {n}', todo: 'Da fare', todoEmpty: 'tocca per aggiungere', todoPh: 'Aggiungi una cosa da fare', todoMove: 'Sposta a domani i non fatti ({n})',
-    folioNote: 'Nota in folio', folioTxt: 'Un Foglio di folio legato a questo elemento: se si ripete, vale per tutta la serie. Il Foglio resta in folio, nel Gruppo "hora".',
+    folioNote: 'Nota in folio', folioTxt: 'Un Foglio di folio legato a questo elemento: se si ripete, vale per tutta la serie. Il Foglio resta in folio, nel Gruppo "zenit".',
     folioAll: 'Anche agli altri {n} con questo titolo', folioNew: 'Crea un Foglio in folio', folioKnown: 'Note già legate in zenit', folioUsed: 'elementi legati: {n}',
     folioPaste: 'Collegamento copiato da folio', folioPasteTxt: 'In folio: menu del Foglio, Copia collegamento; poi incollalo qui.', folioBad: 'Non è un collegamento di folio.',
     folioLink: 'Collega', folioAdd: 'Aggiungi una nota in folio', folioAddTxt: 'Per appunti, liste e documenti legati a questo elemento o alla serie', folioUnlink: 'Scollega la nota',
@@ -144,7 +144,7 @@ const STR = {
     copyMd: 'Copy instructions', downloadMd: 'Download .md', pasteHere: 'Paste here', readBlock: 'Read and check',
     /* 1.7 */
     version: 'version {v}', wkShort: 'W', wkLong: 'Week {n}', todo: 'To do', todoEmpty: 'tap to add', todoPh: 'Add something to do', todoMove: 'Move the open ones to tomorrow ({n})',
-    folioNote: 'Note in folio', folioTxt: 'A folio Page linked to this item: if it repeats, it is for the whole series. The Page stays in folio, in the "hora" Group.',
+    folioNote: 'Note in folio', folioTxt: 'A folio Page linked to this item: if it repeats, it is for the whole series. The Page stays in folio, in the "zenit" Group.',
     folioAll: 'Also the other {n} with this title', folioNew: 'Create a Page in folio', folioKnown: 'Notes already linked in zenit', folioUsed: 'linked items: {n}',
     folioPaste: 'Link copied from folio', folioPasteTxt: 'In folio: Page menu, Copy link; then paste it here.', folioBad: 'This is not a folio link.',
     folioLink: 'Link', folioAdd: 'Add a note in folio', folioAddTxt: 'For notes, lists and documents about this item or the series', folioUnlink: 'Unlink the note',
