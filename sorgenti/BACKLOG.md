@@ -49,7 +49,7 @@ Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da dec
 2. `fatto` Ctrl+C, Ctrl+V, Canc, Ctrl+Z (un livello).
 3. `fatto` Duplica ed Elimina nel riepilogo, accanto alla matita.
 4. `fatto` Serie ripetute: "Solo questo", "Questo e i successivi", "Tutta la serie". La copia di un'occorrenza è un evento singolo, senza nota di folio.
-5. `da decidere` Ctrl+V quando il giorno dell'originale non è visibile: oggi incolla sul primo giorno visibile alla stessa ora; alternativa, sempre sulla data originale.
+5. `fatto` Ctrl+V quando il giorno dell'originale non è visibile: incolla sul primo giorno visibile, alla stessa ora. Si incolla dove si sta guardando; per un giorno preciso c'è "Incolla qui" con il clic destro.
 
 ## 6. Inserimento con l'IA
 
@@ -63,8 +63,8 @@ Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da dec
 
 ## 7. Trasferimento da Google Calendar
 
-1. `da fare` Tutti gli eventi futuri passano in zenit; il pregresso viene archiviato in .ics e .xlsx.
+1. `rinviato` Tutti gli eventi futuri passano in zenit; il pregresso viene archiviato in .ics e .xlsx.
 2. Passi: elenco dei calendari e scelta, estrazione completa, archivio del pregresso, file di importazione per gli eventi futuri, controlli automatici, prova su un profilo vuoto, backup dell'app, importazione vera, periodo di doppio controllo con Google lasciato intatto.
 3. Controlli prima dell'importazione: conteggi per calendario e per mese, serie ripetute confrontate occorrenza per occorrenza sui 12 mesi successivi, eventi di più giorni e di tutto il giorno, cambio dell'ora legale, avvisi.
-4. `da decidere` Data da cui un evento conta come futuro, calendari da includere, categoria di arrivo per ogni calendario.
+4. `rinviato` Data da cui un evento conta come futuro, calendari da includere, categoria di arrivo per ogni calendario.
 5. Da verificare nel codice: filtro per data nell'importazione .ics, nessun doppione se si importa due volte, regole di ripetizione di Google non previste (ad esempio "ultimo venerdì del mese").
