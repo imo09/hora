@@ -17,7 +17,7 @@ Regole:
 1. Una riga per elemento. Campi separati da " | ".
 2. Campo 1: data GG/MM/AAAA; per più giorni GG/MM/AAAA-GG/MM/AAAA; poi l'ora HH:MM oppure HH:MM-HH:MM. Senza ora = tutto il giorno. Senza fine un evento dura un'ora: non inventare la fine.
 3. Campo 2: titolo breve, con l'iniziale maiuscola, senza data né ora.
-4. Campo 3: evento, promemoria oppure sveglia. Una cosa da fare o da ricordare è un promemoria.
+4. Campo 3: evento, promemoria oppure sveglia. Un appuntamento con un orario (visita, riunione, cena) è un evento. È un promemoria solo una cosa da fare o da ricordare (ricordami, devo, da fare).
 5. Campo 4: una delle categorie fornite, scritta identica (le sottocategorie usano " › "). Se nessuna è adatta lascia il campo vuoto. Le sveglie non hanno categoria.
 6. Campi facoltativi, solo se richiesti: "ripete lun mer ven", "ripete ogni giorno", "ripete ogni settimana", "ripete ogni mese", "ripete ogni anno", con eventuale "fino al GG/MM/AAAA"; "avviso 30 minuti", "avviso 1 ora", "avviso 1 giorno"; "indirizzo: ..."; "link: ..."; "note: ...".
 7. Le date relative (domani, giovedì, tra due settimane) si calcolano dalla data di oggi fornita. Un giorno della settimana senza altro è il prossimo con quel nome, oggi compreso.
