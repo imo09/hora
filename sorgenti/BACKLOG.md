@@ -7,10 +7,10 @@ Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da dec
 ## 0. Stato al passaggio di consegne
 
 1. Repository: `imo09/zenit` (prima `imo09/hora`). Sito: `https://zenit.nautargo.com` (CNAME già aggiornato su `main`).
-2. Ramo di lavoro: `claude/exciting-carson-lpylt2`, ripartito da `claude/jolly-hamilton-zdxwhw`, senza pull request. Contiene tutto ciò che qui è segnato `fatto`. Il sito pubblicato è ancora la 1.9.
+2. zenit 2.0 è unita in `main` e pubblicata (pull request 9). Il ramo `claude/exciting-carson-lpylt2` riparte da `main` per i ritocchi successivi.
 3. Sul ramo l'app si chiama zenit: nome, logo, icone, splash, temi, chiavi locali, prefisso del blocco. `VERSION` 2.0. `npm test` passa per intero (11 gruppi).
-4. Prossimo passo: pull request unica verso `main`. Prima di unirla: backup .json da hora su ogni dispositivo. Dopo la pubblicazione: caricare `worker/worker.js` sul Worker (risponde `#zenit`; l'app accetta già entrambi i prefissi), aggiornare folio (2.4), verificare Dropbox (3.2).
-5. Worker Cloudflare `zenit` attivo su `https://zenit.nautargo.workers.dev`, con chiave API inserita e provato dal vivo. Sorgente in `worker/worker.js`; variabile `MODEL` = `claude-haiku-5-5`; origini ammesse: `hora.nautargo.com`, `zenit.nautargo.com`, `localhost`.
+4. Fatto dopo la pubblicazione: Worker caricato su Cloudflare e provato dal vivo (risponde `#zenit`), folio 9.3.3 pubblicata (2.4). Restano: backup .json da hora e ripristino su zenit dispositivo per dispositivo (2.3), prova di Dropbox dal sito (3.2), prova di "Interpreta con IA" dal sito (6.2).
+5. Worker Cloudflare `zenit` attivo su `https://zenit.nautargo.workers.dev`, con chiave API inserita e provato dal vivo. Sorgente in `worker/worker.js`; variabile `MODEL` = `claude-haiku-5-5`; origini ammesse: `hora.nautargo.com`, `zenit.nautargo.com`, `localhost`. Risponde con `#zenit`.
 
 ## 1. Nome e identità
 
@@ -28,9 +28,9 @@ Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da dec
 ## 2. Repository e dominio
 
 1. `fatto` Cambio di nome del repository e `CNAME` sul nuovo dominio.
-2. `fatto` Aggiornati con l'identità: `manifest.webmanifest` (nome, colori), `sw.js` (cache `zenit-2.0`), icone e favicon, titolo e testi con il nome (italiano e inglese), `README.md`, `VOCE.md`, nomi dei file esportati, prefisso del blocco di testo (`#zenit`, accettando ancora `#hora` e `#marea`), campi `X-ZENIT-*` nei file .ics (letti anche `X-HORA-*`), file su Dropbox `/zenit.json`. Sorgente del Worker aggiornato (`#zenit`), da caricare su Cloudflare dopo la pubblicazione. Il build scriveva ancora `hora.nautargo.com` nel CNAME di `dist/`: corretto.
+2. `fatto` Aggiornati con l'identità: `manifest.webmanifest` (nome, colori), `sw.js` (cache `zenit-2.0`), icone e favicon, titolo e testi con il nome (italiano e inglese), `README.md`, `VOCE.md`, nomi dei file esportati, prefisso del blocco di testo (`#zenit`, accettando ancora `#hora` e `#marea`), campi `X-ZENIT-*` nei file .ics (letti anche `X-HORA-*`), file su Dropbox `/zenit.json`. Worker aggiornato e caricato su Cloudflare (`#zenit`). Il build scriveva ancora `hora.nautargo.com` nel CNAME di `dist/`: corretto.
 3. `deciso` I dati restano legati all'indirizzo: quelli salvati dal browser su `hora.nautargo.com` non compaiono su `zenit.nautargo.com`. Passaggio con backup a mano: esportare il .json dal vecchio indirizzo (o dall'app installata come hora, finché si apre) e ripristinarlo su zenit, dispositivo per dispositivo. `fatto` per lo stesso indirizzo: le chiavi sono `zenit.*` e quelle `hora.*` vengono lette se le nuove mancano. Di riserva, se hora non si apre più: pagina di trasloco servita su `hora.nautargo.com`.
-4. `da fare in folio` Il ponte `https://folio.nautargo.com/ponte.html` e i collegamenti di ritorno usano l'indirizzo di hora; vanno aggiornati in folio (origine ammessa `zenit.nautargo.com`, ritorno `https://zenit.nautargo.com/#nota=`). zenit riconosce già i collegamenti di ritorno con entrambi gli indirizzi. Restano con il vecchio nome, finché folio non cambia: l'indirizzo `#hora?id=...` di folio, il messaggio `{ hora: 1 }` verso il ponte, il Gruppo "hora" dove nascono i Fogli.
+4. `fatto` folio 9.3.3: il ponte `https://folio.nautargo.com/ponte.html` risponde a `zenit.nautargo.com` (e ancora al vecchio indirizzo), "Apri in zenit" e i collegamenti di ritorno dei Fogli nuovi portano a `https://zenit.nautargo.com/#nota=`, i Fogli nuovi nascono nel Gruppo "zenit" (in quello "hora" se c'è già). Restano con il vecchio nome, per non rompere i dati: l'indirizzo `#hora?id=...` di folio, il messaggio `{ hora: 1 }` verso il ponte, il campo `hora` dei Fogli. Nei Fogli già creati il collegamento scritto nel testo punta ancora al vecchio indirizzo.
 
 ## 3. Dropbox
 
