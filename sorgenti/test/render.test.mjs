@@ -227,7 +227,7 @@ assert.ok(!$('.dp-grid') && $('.hdr2 h1').textContent.includes('2027')); ok('vai
 
 // impostazioni e categorie
 click($('button[aria-label="Impostazioni"]')); await wait();
-assert.equal($$('.screen .sgroup').length, 5); ok('impostazioni in blocchi');
+assert.equal($$('.screen .sgroup').length, 6); ok('impostazioni in blocchi');
 click(byText('.screen .li', 'Categorie')); await wait();
 assert.ok($$('.crow').length >= 4); ok('schermata categorie');
 click(byText('.crow-main', 'Lavoro')); await wait();

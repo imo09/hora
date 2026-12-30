@@ -9,8 +9,8 @@ Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da dec
 1. Repository: `imo09/zenit` (prima `imo09/hora`). Sito: `https://zenit.nautargo.com` (CNAME già aggiornato su `main`).
 2. zenit 2.0 è unita in `main` e pubblicata (pull request 9). Il ramo `claude/exciting-carson-lpylt2` riparte da `main` per i ritocchi successivi.
 3. Sul ramo l'app si chiama zenit: nome, logo, icone, splash, temi, chiavi locali, prefisso del blocco. `VERSION` 2.0. `npm test` passa per intero (11 gruppi).
-4. Fatto dopo la pubblicazione: Worker caricato su Cloudflare, folio 9.3.3 pubblicata. Prossimo lavoro: vista a 5 giorni (sezione 9) e assistente (sezione 6). Resta la prova di Dropbox dal sito (3.2).
-5. Worker Cloudflare `zenit` attivo su `https://zenit.nautargo.workers.dev`, con chiave API inserita e provato dal vivo. Sorgente in `worker/worker.js`; variabile `MODEL` = `claude-haiku-5-5`; origini ammesse: `hora.nautargo.com`, `zenit.nautargo.com`, `localhost`. Risponde con `#zenit`.
+4. Pubblicate la vista a 5 giorni e la 2.1 con l'assistente (sezioni 9 e 6). Restano: prova dell'assistente con una chiave vera (6.12), prova di Dropbox dal sito (3.2).
+5. Worker Cloudflare `zenit`: spento dalla 2.1 (nessuna chiave, risponde 410). Sorgente in `worker/worker.js`, per memoria.
 
 ## 1. Nome e identità
 
@@ -53,19 +53,21 @@ Stato: `fatto` = già sul ramo di lavoro, `deciso` = si può sviluppare, `da dec
 
 ## 6. Assistente (IA)
 
-Stato: disegno concordato, niente ancora sviluppato. Sostituisce "Interpreta con IA" della 2.0.
+Stato: sviluppato nella 2.1. Non ancora provato con una chiave vera: nei test l'API è simulata.
 
-1. `deciso` Chiave propria: ognuno usa la sua chiave API di Anthropic. Il browser chiama direttamente l'API (accesso dal browser previsto dall'API), senza passare dal Worker. La chiave resta sul dispositivo, fuori da backup e sincronizzazione.
-2. `deciso` Guida in Impostazioni > Assistente, a passi con i collegamenti alla console: account, workspace dedicato con limite di spesa mensile, creazione della chiave, incolla e "Prova". Sparisce il campo "Codice per l'IA".
-3. `deciso` Un solo ingresso: il campo del Nuovo diventa "Scrivi, detta o incolla". Con chiave e rete interpreta l'assistente; senza, l'interprete locale. Un elemento compila il modulo, più elementi diventano schede nello stesso foglio.
-4. `deciso` Azioni sul calendario: aggiungi, sposta, modifica, elimina, domande. L'assistente riceve titoli, orari e categorie di una finestra di tempo, senza note e indirizzi. Ogni azione passa da una conferma, con Annulla.
-5. `deciso` Esempi toccabili sotto il campo al posto di "Come dettare". Tasto fotocamera per locandine e inviti. Su Android zenit nel menu "Condividi".
-6. `deciso` Risposta strutturata (schema JSON delle azioni) al posto del blocco di testo; il blocco `#zenit` resta per incolla e link.
-7. `deciso` Modelli: Haiku 5.5 per l'inserimento semplice, Sonnet 5.6 per le richieste che toccano elementi esistenti.
-8. `deciso` Dove: nel foglio Nuovo e, su schermi larghi, in una barra di comando in alto.
-9. `da decidere` Worker `zenit` con la chiave del proprietario: spegnerlo o tenerlo per un futuro servizio con account.
-10. `da decidere` Chiave su più dispositivi: inserita su ognuno oppure trasportata in modo protetto.
-11. `rinviato` Dalla chat di Claude, da Gemini, casella in arrivo su Dropbox.
+1. `fatto` Chiave propria: il browser chiama direttamente l'API di Anthropic con la chiave dell'utente, attraverso l'SDK ufficiale (`src/ai/ai.js`, compilato in `assistente.js` e caricato al primo uso).
+2. `fatto` Guida in Impostazioni > Assistente: quattro passi con i collegamenti alla Console, "Prova e salva", modello, consumo stimato, rimozione. Tolto il campo "Codice per l'IA".
+3. `fatto` Un solo ingresso: campo "Scrivi, detta o incolla" con il tasto "Chiedi all'assistente" (o Invio). Senza chiave o senza rete resta l'interprete locale. Un elemento nuovo compila il modulo, tutto il resto diventa un elenco di passi da confermare.
+4. `fatto` Azioni sul calendario: aggiungi, sposta, modifica, elimina, domande; serie con "solo questa", "da qui in poi", "tutta". Conferma prima, un solo Annulla dopo.
+5. `fatto` Dati inviati: titoli, date, orari, ripetizioni e categorie; mai note, indirizzi e link.
+6. `fatto` Esempi toccabili; tasto per foto e immagini; su Android testi e collegamenti dal menu "Condividi". `da fare` Condivisione di immagini da altre app (serve il passaggio dal service worker).
+7. `fatto` Risposta in formato rigido (schema JSON); il blocco `#zenit` resta per incolla e link.
+8. `fatto` Modello a scelta dell'utente: Veloce (Haiku 5.5) o Accurato (Sonnet 5.6).
+9. `fatto` Nel foglio Nuovo e, da 1.180 px, nella barra di comando in alto (Ctrl+K).
+10. `fatto` Chiave su più dispositivi: chiusa con una parola d'ordine, viaggia cifrata con la sincronizzazione Dropbox.
+11. `fatto` Worker `zenit` spento: senza chiave, risponde 410; il sorgente resta in `worker/worker.js`.
+12. `da fare` Prova con una chiave vera: una ventina di richieste con Haiku e con Sonnet, per regolare le istruzioni (`AI_SYSTEM`) dove serve.
+13. `rinviato` Dalla chat di Claude, da Gemini, casella in arrivo su Dropbox.
 
 ## 7. Trasferimento da Google Calendar
 

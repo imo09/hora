@@ -1,6 +1,27 @@
-# zenit 2.0
+# zenit 2.1
 
 Calendario calmo e locale di nautargo (prima "hora", e prima ancora "marea"). File sorgente unico: `src/zenit.jsx` (React, generato da `src/parts/`), stile in `src/style.css`.
+
+## Novità della 2.1
+
+1. Assistente con chiave propria: il campo del Nuovo diventa "Scrivi, detta o incolla" e, con il tasto "Chiedi all'assistente" (o Invio), la richiesta va all'API di Anthropic con la chiave dell'utente. L'assistente può aggiungere, spostare, modificare, eliminare e rispondere a domande ("cosa ho giovedì?", "trova due ore libere"). Un solo elemento nuovo compila il modulo; in tutti gli altri casi compare l'elenco "Ecco cosa farei", con una casella per ogni passo, e niente cambia prima di "Conferma". Dopo, un solo Annulla (anche Ctrl+Z) riporta tutto com'era.
+2. Serie ripetute: l'assistente distingue "solo questa" occorrenza, "da qui in poi" e "tutta la serie", come l'eliminazione a mano.
+3. Cosa viene inviato: la richiesta, i nomi delle categorie e titoli, date, orari e ripetizioni degli elementi da due settimane prima a sei mesi dopo (al massimo 300), più l'agenda dei 14 giorni successivi. Mai note, indirizzi e link. I dati vanno dal dispositivo ad Anthropic, senza altri server in mezzo.
+4. Impostazioni > Assistente: guida in quattro passi con i collegamenti alla Claude Console (account, limite di spesa, chiave), campo per incollare la chiave con "Prova e salva", scelta del modello (Veloce = Haiku 5.5, Accurato = Sonnet 5.6), consumo stimato del mese, rimozione della chiave. Sparisce il campo "Codice per l'IA".
+5. La chiave resta sul dispositivo (chiave locale `zenit.aikey`), fuori da backup e sincronizzazione. Per gli altri dispositivi si può chiudere con una parola d'ordine ("Proteggi e sincronizza"): la versione cifrata (PBKDF2 + AES-GCM) viaggia con i dati su Dropbox e si apre altrove con la stessa parola d'ordine. Non entra nei backup .json.
+6. Foto e immagini: il tasto con la macchina fotografica manda all'assistente una locandina, un invito o una schermata (ridotta a 1.568 px) e ne ricava gli elementi.
+7. Esempi toccabili al posto di "Come dettare": richieste per l'assistente e frasi per la dettatura.
+8. Barra di comando sugli schermi da 1.180 px: campo "Chiedi o scrivi" in alto (Ctrl+K), che apre il Nuovo con la richiesta già inviata.
+9. Condivisione da altre app (Android, app installata): zenit compare nel menu "Condividi" per testi e collegamenti, che arrivano nel campo del Nuovo.
+10. Vista a 5 giorni: sugli schermi larghi ha il suo tasto accanto a Giorno, Settimana e Mese; sul telefono il tasto Giorno, toccato di nuovo, passa a 3 e poi a 5 giorni. Le frecce saltano di una settimana, sempre da lunedì a venerdì.
+11. Tolto "Interpreta con IA" e il servizio su Cloudflare che lo serviva: il Worker è spento (sorgente in `worker/worker.js`, per memoria).
+12. Test: nuova serie `test/v21.test.mjs` (contesto, passi, serie, cassaforte, modulo dell'SDK con API simulata, interfaccia).
+
+### Come è fatto l'assistente
+
+1. `src/parts/02b-assistant.jsx`: contesto (`aiContext`), istruzioni (`AI_SYSTEM`), schema della risposta (`AI_SCHEMA`: `reply` e `actions` con `op`, `ref`, `scope`, `occ_date`, `line`), passi (`aiPlan`) e applicazione (`aiApply`). Gli elementi viaggiano come righe nel formato dei blocchi (`itemLine`), con una sigla (`E1`, `E2`...) al posto dell'identificativo; di una modifica si applicano solo i campi che la riga cambia.
+2. `src/ai/ai.js`: l'unico punto che parla con l'API, attraverso l'SDK ufficiale `@anthropic-ai/sdk` (uso dal browser dichiarato, risposta in formato rigido). Con il modello Accurato chiede anche la riserva lato server in caso di rifiuto; se l'API non la accetta riprova senza. Viene compilato in `assistente.js`, caricato solo al primo uso (circa 500 KB).
+3. Modelli e prezzi di listino per la stima stanno in `AI_MODELS`. Per cambiare il modo di accesso (ad esempio un account al posto della chiave propria) basta sostituire `aiAsk`.
 
 ## Novità della 2.0
 
@@ -12,13 +33,9 @@ Calendario calmo e locale di nautargo (prima "hora", e prima ancora "marea"). Fi
 5. Tastiera: Ctrl o Cmd + C copia l'elemento selezionato, Ctrl + V lo incolla nella stessa posizione e lascia la copia selezionata per trascinarla, Canc o Backspace elimina con conferma, Ctrl + Z annulla l'ultimo incolla, duplica o elimina (un livello; l'avviso in basso ha anche il tasto Annulla). Col mouse un elemento aperto resta selezionato alla chiusura del riepilogo. Le scorciatoie non agiscono mentre si scrive o con un foglio aperto.
 6. Riepilogo di un elemento: accanto alla matita le icone Duplica ed Elimina.
 7. Serie ripetute: eliminando un'occorrenza si sceglie tra "Solo questo" (la serie salta quel giorno, nel file .ics diventa EXDATE), "Questo e i successivi" (la serie finisce all'occorrenza precedente, "Fino al") e "Tutta la serie". La copia di un'occorrenza è un elemento singolo, senza ripetizione e senza nota di folio. Le sveglie si eliminano intere, come prima.
-8. Interpreta con IA: nel Nuovo, sotto il campo "Scrivi o detta", il testo scritto o dettato va al servizio `AI_URL` (`src/parts/02-logic.jsx`) e la risposta arriva nell'elenco "Da aggiungere", come un blocco incollato: niente viene salvato senza conferma. Il codice di accesso si inserisce in Impostazioni > Dati > Codice per l'IA; resta solo sul dispositivo (chiave locale `zenit.ai`), fuori da backup e sincronizzazione.
+8. Interpreta con IA (sostituito dall'assistente nella 2.1): nel Nuovo il testo andava a un servizio su Cloudflare e la risposta arrivava nell'elenco "Da aggiungere".
 9. Dropbox: chiave dell'app inserita, quindi in Impostazioni > Sincronizzazione compare "Collega Dropbox". L'indirizzo di ritorno è quello da cui si apre l'app (origine e percorso), da registrare tra i Redirect URI dell'app Dropbox.
 10. Test: nuova serie `test/v20.test.mjs` (serie, copia, vista salvata, barra estesa, clic destro, tastiera, IA).
-
-### Servizio per "Interpreta con IA"
-
-Richiesta: `POST` a `AI_URL` con JSON `{ "text", "today": "AAAA-MM-GG", "weekday": "lunedì", "categories": ["Lavoro", "Personale › Viaggio"], "lang": "it" }` e intestazione facoltativa `X-Zenit-Code`. Risposta: `{ "block": "#zenit\n..." }` nel formato descritto sotto ("Formato del blocco per Claude") oppure `{ "error": "..." }`.
 
 ## Novità della 1.9
 

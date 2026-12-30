@@ -175,34 +175,6 @@ export function saveView(view, days) { lsSet('view', JSON.stringify({ view, days
 /* giorno di partenza di una vista: 5 giorni da lunedì (nel fine settimana, la settimana che arriva) */
 export const anchorFor = (days, d, weekStart) => (days === 5 ? (wd(d) > 4 ? addDays(startOfWeek(d), 7) : startOfWeek(d)) : days === 7 && weekStart ? startOfWeek(d) : d);
 
-/* ============ Inserimento con l'IA: il testo va a un servizio che risponde con un blocco #zenit ============ */
-export const AI_URL = 'https://zenit.nautargo.workers.dev/interpreta';
-/* codice di accesso al servizio: resta su questo dispositivo, fuori dai dati sincronizzati e dai backup */
-export const aiCode = () => { return lsGet('ai') || ''; };
-export const setAiCode = (v) => { lsSet('ai', v || null); };
-export function aiPayload(text, cats, lang = 'it', today = todayStr()) {
-  const tree = cats.filter((c) => !c.parent).sort(byOrder).flatMap((c) => [c, ...cats.filter((x) => x.parent === c.id).sort(byOrder)]);
-  return { text, today, weekday: (WD_LONG[lang] || WD_LONG.it)[wd(today)], categories: tree.map((c) => (c.parent ? `${catOf(cats, c.parent).name} › ${c.name}` : c.name)), lang: STR[lang] ? lang : 'it' };
-}
-/* risposta { block } oppure { error }; l'errore porta un codice: net (rete), empty (niente), bad (rifiuto del servizio) */
-export async function aiInterpret(text, cats, lang) {
-  const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
-  if (typeof fetch !== 'function') throw fail('net');
-  const code = aiCode();
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const tm = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
-  let r = null, j = null;
-  try {
-    r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Zenit-Code': code } : null) }, body: JSON.stringify(aiPayload(text, cats, lang)), signal: ctl ? ctl.signal : undefined });
-  } catch (e) { throw fail('net'); } finally { clearTimeout(tm); }
-  try { j = await r.json(); } catch (e) { j = null; }
-  if (j && j.error) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad', String(j.error));
-  if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'code' : 'bad');
-  const block = j && typeof j.block === 'string' ? j.block.trim() : '';
-  if (!block) throw fail('empty');
-  return block;
-}
-
 /* ============ Interprete del testo e della voce (italiano) ============
    Grammatica descritta in VOCE.md: numeri anche a parole, fasce orarie, durate, parti del giorno. */
 const L = 'a-zà-ÿ0-9';
