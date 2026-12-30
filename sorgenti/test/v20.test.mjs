@@ -240,7 +240,27 @@ await wait(200);
 const d3 = dom3.window.document;
 assert.equal(d3.querySelectorAll('.g-day').length, 1);
 assert.ok(d3.querySelector('.ctl.today .corner') && !d3.querySelector('.zoom') && !d3.querySelector('.hdr2 .ctl.lab')); ok('telefono: Giorno al primo accesso, barra invariata');
+// telefono: il tasto Giorno, toccato di nuovo, passa a 3 e poi a 5 giorni (da lunedì a venerdì)
+const tap3 = (el) => el.dispatchEvent(new dom3.window.MouseEvent('click', { bubbles: true }));
+tap3(d3.querySelector('.tabs button')); await wait(80);
+assert.equal(d3.querySelectorAll('.g-day').length, 3);
+tap3(d3.querySelector('.tabs button')); await wait(80);
+assert.equal(d3.querySelectorAll('.g-day').length, 5); assert.equal(d3.querySelector('.main').dataset.range, '2026-10-12/2026-10-16');
+tap3(d3.querySelector('.tabs button')); await wait(80);
+assert.equal(d3.querySelectorAll('.g-day').length, 1); ok('telefono: Giorno, 3 giorni, 5 giorni a ogni tocco');
 dom3.window.close();
+// schermo largo: tasto 5 giorni, e le frecce saltano di una settimana
+const dom4 = open(1300);
+await wait(200);
+const d4 = dom4.window.document, tap4 = (el) => el.dispatchEvent(new dom4.window.MouseEvent('click', { bubbles: true }));
+assert.equal(d4.querySelectorAll('.tabs button').length, 4);
+tap4([...d4.querySelectorAll('.tabs button')].find((e) => e.textContent.includes('5 giorni'))); await wait(100);
+assert.equal(d4.querySelector('.main').dataset.range, '2026-10-12/2026-10-16');
+const fire4 = (el, tp) => el.dispatchEvent(new dom4.window.MouseEvent(tp, { bubbles: true }));
+const nx = d4.querySelector('.ctl-pair .ctl[aria-label="Successivo"]') || d4.querySelectorAll('.ctl-pair .ctl')[1];
+fire4(nx, 'pointerdown'); fire4(nx, 'pointerup'); fire4(nx, 'click'); await wait(100);
+assert.equal(d4.querySelector('.main').dataset.range, '2026-10-19/2026-10-23'); ok('schermo largo: 5 giorni da lunedì a venerdì, le frecce saltano di una settimana');
+dom4.window.close();
 assert.deepEqual(errors.filter((e) => !/Not implemented|navigation/i.test(e)), []);
 console.log(`2.0: ${n} test superati`);
 process.exit(0);

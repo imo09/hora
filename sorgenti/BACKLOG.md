@@ -83,6 +83,5 @@ Stato: disegno concordato, niente ancora sviluppato. Sostituisce "Interpreta con
 
 ## 9. Vista a 5 giorni
 
-1. `deciso` Schermi larghi: quattro tasti Giorno, 5 giorni, Settimana, Mese (i 3 giorni restano col pizzico). Telefono: il tasto Giorno, toccato di nuovo, passa a 3 e poi a 5 giorni.
-2. `da fare` In 5 giorni le frecce saltano di una settimana (oggi avanzano di 5 giorni di calendario).
-
+1. `fatto` Schermi larghi: quattro tasti Giorno, 5 giorni, Settimana, Mese (i 3 giorni restano col pizzico). Telefono: il tasto Giorno, toccato di nuovo, passa a 3 e poi a 5 giorni.
+2. `fatto` In 5 giorni le frecce saltano di una settimana, sempre da lunedì a venerdì.

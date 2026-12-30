@@ -47,7 +47,7 @@ await pinchIn();
 assert.ok(!$('.grid.sx'), '5 giorni a pagine'); assert.equal($('.tabs button.on').textContent, '5 giorni');
 assert.equal(range(), '2026-10-12/2026-10-16'); ok('pizzico: 5 giorni feriali nella tab Giorno');
 click($('button[aria-label="Successivo"]')); await wait();
-assert.equal(range(), '2026-10-17/2026-10-21'); ok('freccia: 5 giorni avanti');
+assert.equal(range(), '2026-10-19/2026-10-23'); ok('freccia: la settimana lavorativa dopo, senza fine settimana');
 const sc2 = $('.g-scroll');
 touch(sc2, 'touchstart', [[100, 400]]); touch(sc2, 'touchmove', [[300, 410]]); touch(sc2, 'touchend', [[300, 410]]); await wait(80);
 assert.equal(range(), '2026-10-12/2026-10-16'); ok('scorrimento bloccato: 5 giorni prima');
