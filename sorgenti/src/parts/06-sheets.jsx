@@ -34,7 +34,41 @@ const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (typeof navigator !== 'undefined'
 const FL = ({ i, children }) => <span className="fl-l"><UIcon n={i} size={16} sw={1.9} />{children}</span>;
 const alarmDays = (r, date) => (r.f === 'day' ? [0, 1, 2, 3, 4, 5, 6] : r.f === 'week' ? (r.days && r.days.length ? r.days : [wd(date)]) : []);
 
-function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave, onDelete, onPickCat, onBlock, onToggleDone, toast }) {
+/* errore dell'assistente in parole chiare */
+const aiErrText = (e) => {
+  const c = e && e.code;
+  if (c === 'net') return t('aiNet');
+  if (c === 'auth' || c === 'nokey') return t('aiErrAuth');
+  if (c === 'rate') return t('aiErrRate');
+  if (c === 'busy') return t('aiErrBusy');
+  if (c === 'refusal') return t('aiErrRefusal');
+  if (c === 'empty' || c === 'cut') return t('aiEmpty');
+  const m = e && e.message && e.message !== c ? e.message : '';
+  return (c === 'perm' ? t('aiErrPerm') : t('aiFail')) + (m ? ': ' + m : '.');
+};
+/* un passo proposto dall'assistente: cosa cambia, prima e dopo */
+function AiStep({ st, s, on, onToggle }) {
+  const it = s.op === 'add' ? s.draft : s.op === 'update' ? s.next : s.cur;
+  const tn = s.op === 'add' && s.draft.missing ? noneTone() : catTone(st.cats, it.cat);
+  const lab = s.op === 'add' ? t('aiAdd') : s.op === 'update' ? t('aiUpd') : t('aiDel');
+  const scope = s.scope === 'one' ? t('aiOne', { d: fmtDayShort(s.occ) }) : s.scope === 'following' ? t('aiNext', { d: fmtDayShort(s.occ) }) : s.cur && isRepeating(s.cur) ? t('aiAll') : '';
+  const miss = s.op === 'add' ? s.draft.missing : s.missing;
+  const rep = it.repeat && it.repeat.f !== 'none' && !(s.op === 'delete' && s.scope !== 'all') ? repText(it.repeat) : '';
+  return (
+    <div className={'imp ai-step ' + s.op + (on ? '' : ' off')}>
+      <button className={'cb' + (on ? ' on' : '')} role="checkbox" aria-checked={on} aria-label={lab + ' ' + it.title} onClick={onToggle}>{on && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}</button>
+      <span className="imp-t">
+        <small className="ai-op">{lab}{scope ? ' - ' + scope : ''}</small>
+        <b style={{ color: tn.ink }}>{s.op === 'update' && s.cur.title !== it.title ? <><s>{s.cur.title}</s> {it.title}</> : it.title}</b>
+        {s.op === 'update' && <small className="ai-was"><s>{whenText(s.base, s.base.date)}</s></small>}
+        <small>{whenText(it, s.op === 'delete' && s.occ ? s.occ : it.date)}{rep ? ' - ' + rep : ''}{it.type !== 'evento' ? ' - ' + t(it.type === 'sveglia' ? 'alarm' : 'reminder') : ''}{miss && miss.length ? ' - ' + t('aiNewCat', { c: miss.join(' › ') }) : ''}</small>
+      </span>
+      <TypeShape type={it.type} color={tn.c} size={12} />
+    </div>
+  );
+}
+
+function ItemSheet({ st, init, occDate, isNew, autoMic, preset, seed, onClose, onSave, onDelete, onPickCat, onBlock, onToggleDone, onAssistant, onAiApply, toast }) {
   const today = todayStr();
   const [f, setF] = useState(() => ({ ...init, allDay: init.start == null && init.type !== 'sveglia', onlyAlert: !!init.onlyAlert }));
   const [text, setText] = useState('');
@@ -43,7 +77,9 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
   const [help, setHelp] = useState(false);
   const [autoSave, setAutoSave] = useState(false);
   const [folioPick, setFolioPick] = useState(false);
-  const [ai, setAi] = useState({ busy: false, err: null });
+  const [ai, setAi] = useState({ busy: false, err: null, res: null, filled: false });
+  const [img, setImg] = useState(null);
+  const imgRef = useRef(null);
   const alive = useRef(true);
   const touched = useRef(new Set());
   const recRef = useRef(null), taRef = useRef(null);
@@ -51,6 +87,7 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
   const fit = () => { const ta = taRef.current; if (ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; } };
   const onText = (v) => {
     setText(v);
+    if (ai.res || ai.err || ai.filled) setAi({ busy: false, err: null, res: null, filled: false });
     const r = parseText(v, st.cats, today);
     setRanges(r.ranges);
     const u = touched.current, p = {};
@@ -98,24 +135,40 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
   useEffect(() => { if (autoSave) save(); }, [autoSave]);
   useEffect(() => () => { alive.current = false; }, []);
   const stopMic = () => { if (listening && recRef.current) { try { recRef.current.stop(); } catch (e) { /* niente */ } } };
-  /* Interpreta con IA: il testo va al servizio, il blocco che torna passa dall'elenco "Da aggiungere" (niente viene salvato senza conferma) */
-  const askAi = async () => {
-    const tx = text.trim();
+  /* assistente: la richiesta (e l'eventuale immagine) parte con la chiave dell'utente; quello che torna si conferma qui.
+     Un solo elemento nuovo compila il modulo; tutto il resto diventa un elenco di passi da confermare. */
+  const fillFrom = (d) => {
+    ['title', 'type', 'date', 'endDate', 'time', 'alert', 'repeat', 'cat', 'address', 'notes'].forEach((k) => touched.current.add(k));
+    setF((p) => ({ ...p, type: d.type, title: d.title, date: d.date, endDate: d.endDate || null, start: d.start ?? null, end: d.end ?? null, allDay: d.start == null && d.type !== 'sveglia', alert: d.alert ?? null, repeat: d.repeat || { ...NO_REPEAT }, cat: d.type === 'sveglia' ? null : d.cat || p.cat || null, address: d.address || '', link: d.link || p.link || '', notes: d.notes || '' }));
+  };
+  const askAi = async (tx0, im0) => {
+    const tx = (typeof tx0 === 'string' ? tx0 : text).trim(), im = im0 || img;
     if (ai.busy) return;
-    if (!tx) { setAi({ busy: false, err: t('aiNoText') }); if (taRef.current) taRef.current.focus(); return; }
+    if (!aiKey()) { onAssistant(); return; }
+    if (!tx && !im) { setAi({ busy: false, err: t('aiNoText'), res: null, filled: false }); if (taRef.current) taRef.current.focus(); return; }
     stopMic();
-    setAi({ busy: true, err: null });
+    setAi({ busy: true, err: null, res: null, filled: false });
     try {
-      const block = await aiInterpret(tx, st.cats, st.settings.lang || 'it');
+      const r = await aiAsk(st, tx, im);
       if (!alive.current) return;
-      if (!parseBlock(block, st.cats).length) { setAi({ busy: false, err: t('aiEmpty') }); return; }
-      setAi({ busy: false, err: null });
-      onBlock(block, 'ai');
+      if (!r.steps.length && !r.reply) { setAi({ busy: false, err: t('aiEmpty'), res: null, filled: false }); return; }
+      if (r.steps.length === 1 && r.steps[0].op === 'add' && !r.reply && !r.steps[0].draft.missing) { fillFrom(r.steps[0].draft); setAi({ busy: false, err: null, res: null, filled: true }); return; }
+      setAi({ busy: false, err: null, res: { ...r, on: r.steps.map(() => true) }, filled: false });
     } catch (e) {
       if (!alive.current) return;
-      setAi({ busy: false, err: e.code === 'net' ? t('aiNet') : e.code === 'empty' ? t('aiEmpty') : e.code === 'code' ? t('aiCodeBad') : t('aiFail') + (e.code === 'bad' && e.message && e.message !== 'bad' ? ': ' + e.message : '.') });
+      setAi({ busy: false, err: aiErrText(e), res: null, filled: false });
     }
   };
+  const pickImg = (e) => {
+    const fl = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!fl) return;
+    imageForAi(fl).then((im) => { if (!alive.current) return; setImg(im); if (aiKey()) askAi(null, im); }, () => toast(t('aiPhotoBad')));
+  };
+  const nOn = ai.res ? ai.res.on.filter(Boolean).length : 0;
+  const applyAi = () => { if (ai.res && nOn) onAiApply(ai.res.steps.filter((_, i) => ai.res.on[i])); };
+  /* testo arrivato da fuori (barra di comando, condivisione): si compila e, se chiesto, parte l'assistente */
+  useEffect(() => { if (isNew && seed && seed.text) { onText(seed.text); if (seed.ask && aiKey()) askAi(seed.text); } }, []);
   const multi = f.type === 'evento' && !!f.endDate && f.endDate > f.date;
   const setTime = (k, v) => {
     touched.current.add('time');
@@ -174,19 +227,40 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
                 <div className="smart-hl" aria-hidden="true">{renderHL(text, ranges)}</div>
                 <textarea ref={taRef} className="smart-ta" rows={1} value={text} aria-label={t('writeOrDictate')} placeholder={listening ? t('listening') : t('smartPh')}
                   onFocus={stopMic} onChange={(e) => onText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent && e.nativeEvent.isComposing) && aiKey() && text.trim()) { e.preventDefault(); askAi(); } }}
                   onPaste={(e) => { const tx = e.clipboardData && e.clipboardData.getData('text'); if (tx && looksLikeBlock(tx)) { e.preventDefault(); onBlock(tx, 'paste'); } }} />
               </div>
               <button className={'mic' + (listening ? ' on' : '')} aria-label={t('dictate')} onClick={mic}><UIcon n="mic" size={20} /></button>
             </div>
             <div className="ai-row">
-              <button className="lnk sm" aria-expanded={help} onClick={() => setHelp(!help)}><UIcon n="help" size={16} />{t('voiceHelp')}</button>
-              <button className="lnk sm ai-go" disabled={ai.busy} aria-busy={ai.busy} onClick={askAi}><UIcon n="ai" size={16} />{ai.busy ? t('aiBusy') : t('aiAsk')}</button>
+              <button className="lnk sm" aria-expanded={help} onClick={() => setHelp(!help)}><UIcon n="help" size={16} />{t('aiEx')}</button>
+              <span className="ai-acts">
+                <button className={'ib sm ai-cam' + (img ? ' on' : '')} aria-label={t('aiPhoto')} title={t('aiPhoto')} onClick={() => (aiKey() ? imgRef.current && imgRef.current.click() : onAssistant())}><Icon name="foto" size={19} /></button>
+                <button className="btn pri ai-go" disabled={ai.busy} aria-busy={ai.busy} onClick={() => askAi()}><UIcon n="ai" size={16} />{ai.busy ? t('aiBusy') : aiKey() ? t('aiAsk') : t('aiOn')}</button>
+              </span>
+              <input ref={imgRef} type="file" accept="image/*" hidden onChange={pickImg} />
             </div>
+            {img && <p className="ai-img"><Icon name="foto" size={15} /><span>{t('aiPhotoOk')}{img.name ? ': ' + img.name : ''}</span><button className="lnk sm" onClick={() => setImg(null)}>{t('aiRemove')}</button></p>}
             {ai.err && <p className="ai-err" role="alert">{ai.err}</p>}
+            {ai.filled && <p className="ai-ok" role="status"><UIcon n="ai" size={15} />{t('aiFilled')}</p>}
             {help && (
               <div className="vhelp">
-                <p>{t('voiceTxt')}</p>
+                <p>{aiKey() ? t('aiExTxt') : t('voiceTxt')}</p>
+                {aiKey() && t('aiExList').split('|').map((x) => <button key={x} className="vex" onClick={() => { onText(x); setHelp(false); askAi(x); }}><UIcon n="ai" size={13} />{x}</button>)}
                 {t('voiceEx').split('|').map((x) => <button key={x} className="vex" onClick={() => { onText(x); setHelp(false); }}><UIcon n="mic" size={13} />{x}</button>)}
+                {!aiKey() && <button className="vex off" onClick={onAssistant}><UIcon n="ai" size={13} />{t('aiExOff')}</button>}
+              </div>
+            )}
+            {ai.res && (
+              <div className="ai-res" role="region" aria-label={t('sAi')}>
+                {ai.res.reply && <p className="ai-reply">{ai.res.reply}</p>}
+                {ai.res.steps.length > 0 && <div className="lbl">{t('aiPlan')}</div>}
+                {ai.res.steps.length > 0 && (
+                  <div className="card list ai-steps">
+                    {ai.res.steps.map((x, i) => <AiStep key={i} st={st} s={x} on={ai.res.on[i]} onToggle={() => setAi((p) => ({ ...p, res: { ...p.res, on: p.res.on.map((v, j) => (j === i ? !v : v)) } }))} />)}
+                  </div>
+                )}
+                {ai.res.skipped > 0 && <p className="ai-note">{t('aiSkipped', { n: ai.res.skipped })}</p>}
               </div>
             )}
             <div className="lbl">{t('understood')}</div>
@@ -326,10 +400,17 @@ function ItemSheet({ st, init, occDate, isNew, autoMic, preset, onClose, onSave,
         )}
       </div>
       {folioPick && <FolioSheet st={st} it={{ ...init, title: f.title || text }} onPick={(fo, nuovo) => setF((p) => ({ ...p, folio: fo, folioNew: !!nuovo }))} onClose={() => setFolioPick(false)} />}
-      <div className="sh-foot">
-        {!isNew && <button className="btn danger-t" onClick={() => onDelete(init)}><UIcon n="trash" size={18} />{t('del')}</button>}
-        <button className="btn pri grow" onClick={save}>{isNew ? t('add') : t('save')}</button>
-      </div>
+      {ai.res ? (
+        <div className="sh-foot">
+          <button className="btn" onClick={() => setAi({ busy: false, err: null, res: null, filled: false })}>{ai.res.steps.length ? t('aiDiscard') : t('close')}</button>
+          {ai.res.steps.length > 0 && <button className="btn pri grow ai-apply" disabled={!nOn} onClick={applyAi}>{nOn > 1 ? t('aiApplyN', { n: nOn }) : t('aiApply')}</button>}
+        </div>
+      ) : (
+        <div className="sh-foot">
+          {!isNew && <button className="btn danger-t" onClick={() => onDelete(init)}><UIcon n="trash" size={18} />{t('del')}</button>}
+          <button className="btn pri grow" onClick={save}>{isNew ? t('add') : t('save')}</button>
+        </div>
+      )}
     </Sheet>
   );
 }

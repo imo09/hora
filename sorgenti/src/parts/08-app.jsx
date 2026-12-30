@@ -156,7 +156,7 @@ export function App() {
     if (!u) return false;
     guard(() => {
       undoRef.current = null;
-      setSt((s) => ({ ...s, items: u.del ? s.items.filter((x) => x.id !== u.del) : s.items.some((x) => x.id === u.put.id) ? s.items.map((x) => (x.id === u.put.id ? u.put : x)) : [...s.items, u.put] }));
+      setSt((s) => (u.snap ? { ...s, items: u.snap.items, cats: u.snap.cats } : { ...s, items: u.del ? s.items.filter((x) => x.id !== u.del) : s.items.some((x) => x.id === u.put.id) ? s.items.map((x) => (x.id === u.put.id ? u.put : x)) : [...s.items, u.put] }));
       toast(t('undone'));
     });
     return true;
@@ -228,7 +228,7 @@ export function App() {
   const doExport = (fmt, sel, everything) => {
     const d = todayStr();
     if (fmt === 'ics') { download(`zenit-${d}.ics`, toICS(sel.items, stRef.current.cats), 'text/calendar'); return; }
-    if (everything) { download(`zenit-backup-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, ...stRef.current }, null, 1), 'application/json'); return; }
+    if (everything) { download(`zenit-backup-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, ...stRef.current, vault: undefined }, null, 1), 'application/json'); return; }
     download(`zenit-parziale-${d}.json`, JSON.stringify({ app: 'zenit', version: VERSION, partial: true, exported: d, ...sel }, null, 1), 'application/json');
   };
 
@@ -261,6 +261,16 @@ export function App() {
     });
   });
 
+  /* assistente: i passi confermati si applicano insieme, con un solo Annulla */
+  const applyAssistant = (steps) => guard(() => {
+    const s0 = stRef.current, next = aiApply(s0, steps);
+    setSt((s) => ({ ...s, items: next.items, cats: next.cats }));
+    setSheet(null);
+    const d = steps.map((x) => (x.op === 'add' ? x.draft.date : x.op === 'update' ? x.next.date : null)).filter(Boolean).sort()[0];
+    if (d) showDate.current(d);
+    withUndo(steps.length === 1 ? t('aiDone1') : t('aiDoneN', { n: steps.length }), { snap: { items: s0.items, cats: s0.cats } });
+  });
+  const showDate = useRef(() => {});
   const openPicker = (current, cb) => setPicker({ current, cb });
 
   /* blocchi e importazioni */
@@ -311,6 +321,10 @@ export function App() {
     } catch (e) { toast(t('badFile')); }
   };
   useEffect(() => {
+    try {
+      const q = new URLSearchParams(location.search), shared = [q.get('sx'), q.get('su')].filter(Boolean).join(' ').trim() || (q.get('st') || '').trim();
+      if (shared) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => seedRef.current(shared.slice(0, 4000), true), 0); }
+    } catch (e) { /* niente */ }
     const check = () => {
       const h = location.hash;
       if (h.startsWith('#nota=')) {
@@ -353,10 +367,10 @@ export function App() {
   /* sincronizzazione con Dropbox: un solo dispositivo modifica alla volta, gli altri vedono e, per modificare, prendono il controllo */
   const [sync, setSync] = useState(() => ({ linked: dbxLinked(), busy: false, last: dbxGet().last || 0, ro: false }));
   const fromSync = useRef(false), firstData = useRef(true), syncT = useRef(null);
-  const applyRemote = (r) => { fromSync.current = true; setSt((s) => ({ ...s, items: r.items || [], cats: r.cats || [], alarmGroups: r.alarmGroups || [], todos: 'todos' in r ? r.todos || {} : s.todos || {} })); setLocalUpd(r.updated || Date.now()); };
+  const applyRemote = (r) => { fromSync.current = true; setSt((s) => ({ ...s, items: r.items || [], cats: r.cats || [], alarmGroups: r.alarmGroups || [], todos: 'todos' in r ? r.todos || {} : s.todos || {}, vault: 'vault' in r ? r.vault || null : s.vault || null })); setLocalUpd(r.updated || Date.now()); };
   const upload = async () => {
     const s0 = stRef.current, u = localUpd() || Date.now();
-    await dbxUp({ app: 'zenit', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {} });
+    await dbxUp({ app: 'zenit', version: VERSION, updated: u, editor: devId(), editorName: devName(), items: s0.items, cats: s0.cats, alarmGroups: s0.alarmGroups || [], todos: s0.todos || {}, vault: s0.vault || null });
     dbxSet({ last: u });
   };
   const doSync = async (manual) => {
@@ -402,7 +416,7 @@ export function App() {
     if (!dbxLinked() || lockRef.current) return;
     clearTimeout(syncT.current);
     syncT.current = setTimeout(() => doSync(false), 4000);
-  }, [st.items, st.cats, st.alarmGroups, st.todos]);
+  }, [st.items, st.cats, st.alarmGroups, st.todos, st.vault]);
   useEffect(() => {
     if (!st.settings.notify) return;
     const check = () => {
@@ -543,6 +557,13 @@ export function App() {
   const newDate = () => (view === 'gantt' ? today : view === 'month' ? anchor : vis.includes(today) ? today : vis[0]);
   const newSheet = (autoMic) => guard(() => setSheet({ item: newItem({ date: newDate(), cat: newCat }), isNew: true, autoMic }));
   const onNewAt = (d) => guard(() => setSheet({ item: newItem({ date: d.date, start: d.start, end: d.end, cat: newCat }), isNew: true, preset: true }));
+  /* barra di comando (schermi larghi) e testo condiviso da altre app: si apre il Nuovo già compilato */
+  const [cmd, setCmd] = useState('');
+  const cmdRef = useRef(null);
+  const newFromText = (text, ask) => guard(() => setSheet({ item: newItem({ date: newDate(), cat: newCat }), isNew: true, seed: { text, ask } }));
+  const sendCmd = (e) => { e.preventDefault(); const v = cmd.trim(); if (!v) return; setCmd(''); if (cmdRef.current) cmdRef.current.blur(); newFromText(v, true); };
+  const seedRef = useRef(newFromText);
+  seedRef.current = newFromText;
   const fabNew = (autoMic) => { if (draft && view === 'grid') { const d = draft; setDraft(null); onNewAt(d); } else newSheet(autoMic); };
   /* Ctrl+V: stessa posizione dell'originale; se quel giorno non è in vista, il primo giorno guardato */
   const pasteSame = () => {
@@ -572,7 +593,8 @@ export function App() {
     if (e.altKey || (mod && e.shiftKey)) return;
     const o = view === 'grid' ? selApi.current.occ : null;
     const picked = () => { try { return !!String(window.getSelection() || ''); } catch (x) { return false; } };
-    if (mod && k === 'c') { if (o && !o.draft && !picked()) { e.preventDefault(); copyItem(o); } }
+    if (mod && k === 'k') { if (cmdRef.current) { e.preventDefault(); cmdRef.current.focus(); } }
+    else if (mod && k === 'c') { if (o && !o.draft && !picked()) { e.preventDefault(); copyItem(o); } }
     else if (mod && k === 'v') { if (pasteSame()) e.preventDefault(); }
     else if (mod && k === 'z') { if (doUndo()) e.preventDefault(); }
     else if (!mod && (k === 'delete' || k === 'backspace') && o) {
@@ -591,8 +613,10 @@ export function App() {
     setSheet(null);
     toast(isNew ? t('addedOne') : t('savedOk'));
     if (extra && extra.folioNew && it.folio) folioCreate(it.folio, it).then((r) => { if (r && r.ok) { cacheFolio(it.folio, r.nota); toast(t('folioMade')); } });
-    if (view !== 'gantt' && !(view === 'grid' ? vis.includes(it.date) : it.date.slice(0, 7) === anchor.slice(0, 7))) setAnchor(days === 5 ? startOfWeek(it.date) : it.date);
+    showDate.current(it.date);
   };
+  /* porta in vista un giorno, se non lo è già */
+  showDate.current = (d) => { if (view !== 'gantt' && !(view === 'grid' ? vis.includes(d) : d.slice(0, 7) === anchor.slice(0, 7))) setAnchor(anchorFor(days, d, sx)); };
 
   const renderScreen = (sc, i) => {
     if (sc.kind === 'settings') return (
@@ -618,9 +642,9 @@ export function App() {
             }) });
             return;
           }
-          setConfirm({ q: t('restoreQ'), txt: t('restoreTxt'), ok: t('confirm'), onOk: () => guard(() => { setSt({ v: 1, items: data.items, cats: data.cats, alarmGroups: data.alarmGroups || [], todos: data.todos || {}, settings: { ...st.settings, ...(data.settings || {}) } }); setConfirm(null); toast(t('restored')); }) });
+          setConfirm({ q: t('restoreQ'), txt: t('restoreTxt'), ok: t('confirm'), onOk: () => guard(() => { setSt({ v: 1, items: data.items, cats: data.cats, alarmGroups: data.alarmGroups || [], todos: data.todos || {}, settings: { ...st.settings, ...(data.settings || {}) }, ...(st.vault ? { vault: st.vault } : {}) }); setConfirm(null); toast(t('restored')); }) });
         }}
-        onImportCal={importCal} sync={sync} onAi={() => push({ kind: 'ai' })}
+        onImportCal={importCal} sync={sync} onAi={() => push({ kind: 'ai' })} onAssistant={() => push({ kind: 'assistant' })}
         onSyncNow={() => doSync(true)} onLink={() => dbxLink().catch(() => toast(t('syncFail')))} onUnlink={() => { dbxUnlink().then(() => setSync({ linked: false, busy: false, last: 0 })); }} />
     );
     if (sc.kind === 'agenda') return (
@@ -632,6 +656,7 @@ export function App() {
           return { ...s, alarmGroups: [...(s.alarmGroups || []), g], items: [...s.items, ...its] };
         }))} />
     );
+    if (sc.kind === 'assistant') return <AssistantScreen key={i} st={st} sync={sync} onBack={pop} onSetting={setSettings} toast={toast} onAsk={(c) => setConfirm({ ...c, onOk: () => { setConfirm(null); c.onOk(); } })} onVault={(v) => guard(() => setSt((s) => ({ ...s, vault: v })))} />;
     if (sc.kind === 'ai') return <AiImportScreen key={i} onBack={pop} toast={toast} onRead={(txt) => openBlock(txt, 'paste')} />;
     if (sc.kind === 'cats') return <CatsScreen key={i} st={st} onBack={pop} onSetCats={setCats} onEdit={(id) => push({ kind: 'cat', id })} onNew={() => push({ kind: 'cat', id: null, parentId: null })} />;
     if (sc.kind === 'cat') return (
@@ -667,6 +692,7 @@ export function App() {
             <button className="ib" aria-label={t('alarms')} title={t('alarms')} onClick={() => push({ kind: 'agenda', tab: 'alarms' })}><TypeShape type="sveglia" color="currentColor" size={19} /></button>
             {!compact && !wide && <button className="ib" aria-label={t('search')} title={t('search')} onClick={() => push({ kind: 'search' })}><UIcon n="search" /></button>}
           </span>
+          {desk && <form className="cmd" role="search" onSubmit={sendCmd}><UIcon n="ai" size={17} /><input ref={cmdRef} value={cmd} placeholder={t('cmdPh')} aria-label={t('cmdL')} title="Ctrl+K" enterKeyHint="send" onChange={(e) => setCmd(e.target.value)} /></form>}
         </div>
         <div className={'hdr2' + (wide ? ' wide' : '')}>
           <h1 ref={h1Ref} className={'tf' + tfmt} {...lpTitle} title={t('goDate')}>{title}</h1>
@@ -734,7 +760,8 @@ export function App() {
           onDelete={() => askDelete(sheet.item, sheet.occDate)} />
       )}
       {sheet && !sheet.view && (
-        <ItemSheet key={sheet.item.id} st={st} init={sheet.item} occDate={sheet.occDate} isNew={sheet.isNew} autoMic={sheet.autoMic} preset={sheet.preset}
+        <ItemSheet key={sheet.item.id} st={st} init={sheet.item} occDate={sheet.occDate} isNew={sheet.isNew} autoMic={sheet.autoMic} preset={sheet.preset} seed={sheet.seed}
+          onAssistant={() => { setSheet(null); push({ kind: 'assistant' }); }} onAiApply={applyAssistant}
           onClose={() => setSheet(null)} onSave={onSaveSheet} onDelete={(it) => askDelete(it, sheet.occDate)} onPickCat={openPicker} onBlock={openBlock}
           onToggleDone={toggleDone} toast={toast} />
       )}

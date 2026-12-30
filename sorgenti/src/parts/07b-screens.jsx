@@ -348,14 +348,12 @@ function SGroup({ icon, title, children }) {
   );
 }
 const SIcon = ({ n }) => <span className="si"><UIcon n={n} size={18} sw={1.8} /></span>;
-function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, onMyPos, onExport, onImportJson, onImportCal, onSyncNow, onLink, onUnlink }) {
+function SettingsScreen({ st, sync, onBack, onCats, onAi, onAssistant, onSetting, onNotify, onMyPos, onExport, onImportJson, onImportCal, onSyncNow, onLink, onUnlink }) {
   const jRef = useRef(null), iRef = useRef(null);
   const sun = st.settings.sun || DEFAULT_SUN;
   const known = PLACES.some((p) => p[0] === sun.name);
   const readFile = (e, cb) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result)); r.readAsText(f); };
   const th = st.settings.theme || 'auto';
-  /* codice per l'inserimento con l'IA: solo su questo dispositivo */
-  const [code, setCode] = useState(aiCode);
   return (
     <Screen title={t('settings')} onBack={onBack}>
       <SGroup icon="palette" title={t('sLook')}>
@@ -393,6 +391,9 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
         <button className="li" onClick={onCats}><SIcon n="tag" /><span className="li-t col"><span className="b">{t('sCats')}</span><small>{t('sCatsTxt')}</small></span><span className="num">{st.cats.length}</span><UIcon n="right" size={14} sw={2.4} color="var(--muted)" /></button>
         <div className="li"><SIcon n="gantt" /><span className="li-t">{t('showUnassigned')}</span><Switch on={!!st.settings.ganttUnassigned} label={t('showUnassigned')} onChange={(v) => onSetting({ ganttUnassigned: v })} /></div>
       </SGroup>
+      <SGroup icon="ai" title={t('sAi')}>
+        <button className="li" onClick={onAssistant}><SIcon n="ai" /><span className="li-t col"><span className="b">{t('sAi')}</span><small>{t('sAiShort')}</small></span><span className={'tag' + (aiKey() ? ' on' : '')}>{aiKey() ? t('aiActive').split(' ')[0] : t('aiInactive')}</span><UIcon n="right" size={14} sw={2.4} color="var(--muted)" /></button>
+      </SGroup>
       <SGroup icon="cloud" title={t('sSync')}>
         {!DBX_KEY && <div className="li"><SIcon n="cloud" /><span className="li-t col"><span>Dropbox</span><small>{t('dbxNoKey')}</small></span><span className="tag">{t('soon')}</span></div>}
         {!DBX_KEY && <button className="li off" disabled><SIcon n="cloud" /><span className="li-t col"><span className="b">{t('dbxSync')}</span><small>{t('dbxSyncTxt')}</small></span></button>}
@@ -410,9 +411,6 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onSetting, onNotify, o
         <button className="li" onClick={() => jRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impJson')}</span></button>
         <button className="li" onClick={() => iRef.current.click()}><SIcon n="upload" /><span className="li-t">{t('impIcs')}</span></button>
         <button className="li" onClick={onAi}><SIcon n="ai" /><span className="li-t col"><span>{t('aiImport')}</span><small>{t('aiShort')}</small></span><UIcon n="right" size={14} sw={2.4} color="var(--muted)" /></button>
-        <label className="li"><SIcon n="ai" /><span className="li-t col"><span>{t('aiCodeL')}</span><small>{t('aiCodeTxt')}</small></span>
-          <input className="li-in" type="password" autoComplete="off" value={code} aria-label={t('aiCodeL')} placeholder={t('aiCodePh')} onChange={(e) => { setCode(e.target.value); setAiCode(e.target.value.trim()); }} />
-        </label>
         <input ref={jRef} type="file" accept=".json,application/json" hidden onChange={(e) => readFile(e, onImportJson)} />
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>

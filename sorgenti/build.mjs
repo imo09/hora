@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const P = (...a) => path.join(root, ...a);
-const VERSION = '2.0';
+const VERSION = '2.1';
 
 // 1. file sorgente unico
 if (fs.existsSync(P('src/parts'))) {
@@ -21,6 +21,11 @@ const res = await build({
   define: { 'process.env.NODE_ENV': '"production"' }, write: false, legalComments: 'none', jsx: 'transform'
 });
 const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+// 2b. modulo dell'assistente (SDK di Anthropic): file a parte, caricato al primo uso
+const aiRes = await build({
+  entryPoints: [P('src/ai/entry.js')], bundle: true, minify: true, format: 'iife', target: ['es2019', 'safari14'],
+  define: { 'process.env.NODE_ENV': '"production"' }, write: false, legalComments: 'none'
+});
 
 // 3. font incorporati (nessuna richiesta esterna)
 const font = (pkg, file, family, weight) => {
@@ -44,6 +49,7 @@ const dist = P('dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 fs.writeFileSync(P('dist/favicon.svg'), favicon);
+fs.writeFileSync(P('dist/assistente.js'), aiRes.outputFiles[0].text);
 fs.writeFileSync(P('build/icon-any.svg'), tile(43.68));
 fs.writeFileSync(P('build/icon-maskable.svg'), tile(52));
 const png = (svg, out, size) => execFileSync('python3', ['-c', `import cairosvg,sys;cairosvg.svg2png(url=sys.argv[1],write_to=sys.argv[2],output_width=int(sys.argv[3]),output_height=int(sys.argv[3]))`, svg, out, String(size)]);
@@ -83,6 +89,7 @@ fs.writeFileSync(P('dist/index.html'), html);
 fs.writeFileSync(P('dist/manifest.webmanifest'), JSON.stringify({
   name: 'zenit', short_name: 'zenit', description: 'Calendario calmo e locale di nautargo', lang: 'it',
   start_url: './', scope: './', display: 'standalone', orientation: 'any',
+  share_target: { action: './', method: 'GET', params: { title: 'st', text: 'sx', url: 'su' } },
   background_color: '#FCFBF9', theme_color: '#EEF1F6',
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

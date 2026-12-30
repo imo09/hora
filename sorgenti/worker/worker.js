@@ -1,3 +1,5 @@
+// SPENTO dalla 2.1: l'assistente usa la chiave dell'utente e chiama l'API dal browser (src/ai/ai.js).
+// Il file resta per memoria; su Cloudflare il Worker non ha più la chiave e risponde 410.
 // zenit - interprete: trasforma testo libero (o una foto) in elementi di calendario.
 // Segreti del Worker: ANTHROPIC_API_KEY (obbligatorio), ACCESS_CODE (facoltativo).
 // Variabili: MODEL (predefinito claude-haiku-5-5), ALLOWED_ORIGINS (separati da virgola).

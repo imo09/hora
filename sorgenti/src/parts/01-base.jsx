@@ -1,9 +1,9 @@
-/* zenit 2.0 - calendario locale di nautargo
+/* zenit 2.1 - calendario locale di nautargo
    File unico React. Build: node build.mjs */
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-export const VERSION = '2.0';
+export const VERSION = '2.1';
 
 /* ============ Testi IT / EN ============ */
 const STR = {
@@ -11,7 +11,7 @@ const STR = {
     today: 'Oggi', day: 'Giorno', days3: '3 giorni', days5: '5 giorni', dayCycle: 'Tocca di nuovo per 3 e 5 giorni', week: 'Settimana', month: 'Mese', gantt: 'Attività',
     all: 'Tutto', events: 'Eventi', reminders: 'Promemoria', event: 'Evento', reminder: 'Promemoria',
     search: 'Cerca', settings: 'Impostazioni', back: 'Indietro', close: 'Chiudi', prev: 'Precedente', next: 'Successivo',
-    writeOrDictate: 'Scrivi o detta', dictate: 'Detta', listening: 'Ti ascolto...', category: 'Categoria', categories: 'Categorie',
+    writeOrDictate: 'Scrivi, detta o incolla', dictate: 'Detta', listening: 'Ti ascolto...', category: 'Categoria', categories: 'Categorie',
     unassigned: 'Non assegnate', newItem: 'Nuovo', editItem: 'Modifica', understood: 'Ho capito così',
     smartPh: 'es. riunione giovedì 9-11 #lavoro', title: 'Titolo', titlePh: 'Cosa devi fare?', dateL: 'Giorno', untilDay: 'Fino al',
     allDay: 'Tutto il giorno', start: 'Inizio', end: 'Fine', time: 'Ora', alert: 'Avviso', none: 'Nessuno', atTime: "All'ora",
@@ -87,15 +87,35 @@ const STR = {
     copy: 'Copia', duplicate: 'Duplica', pasted: 'Incollato', duplicated: 'Duplicato', undo: 'Annulla', undone: 'Annullato', itemMenu: 'Azioni',
     delSeriesQ: 'Eliminare un elemento che si ripete?', delSeriesTxt: 'Occorrenza di {d}: scegli cosa eliminare.', delOne: 'Solo questo', delNext: 'Questo e i successivi', delAll: 'Tutta la serie',
     zoom: 'Zoom verticale', zoomTxt: 'Altezza delle ore (anche Ctrl + rotella sul calendario)', themeSwitch: 'Tema chiaro o scuro',
-    aiAsk: 'Interpreta con IA', aiBusy: 'Interpreto...', aiNoText: 'Scrivi o detta prima il testo', fromAi: 'Origine: IA',
-    aiNet: 'Servizio IA non raggiungibile: controlla la rete e riprova.', aiEmpty: 'L\'IA non ha riconosciuto elementi in questo testo.', aiFail: 'L\'IA non ha risposto come previsto',
-    aiCodeBad: 'Codice per l\'IA mancante o non valido: controllalo in Impostazioni, Dati.', aiCodeL: 'Codice per l\'IA', aiCodeTxt: 'Per "Interpreta con IA" nel Nuovo. Resta solo su questo dispositivo.', aiCodePh: 'codice'
+    aiAsk: 'Chiedi all\'assistente', aiBusy: 'Ci penso...', aiNoText: 'Scrivi o detta prima la richiesta', fromAi: 'Origine: assistente',
+    aiNet: 'Assistente non raggiungibile: controlla la rete e riprova.', aiEmpty: 'L\'assistente non ha trovato nulla da fare con questa richiesta. Prova a riscriverla.', aiFail: 'L\'assistente non ha risposto come previsto',
+    aiErrAuth: 'La chiave non è valida o è stata revocata: controllala in Impostazioni, Assistente.', aiErrPerm: 'Questa chiave non ha il permesso di usare il modello', aiErrRate: 'Troppe richieste in poco tempo: riprova tra un minuto.', aiErrBusy: 'Il servizio è occupato: riprova tra poco.', aiErrRefusal: 'L\'assistente non può aiutare con questa richiesta.',
+    aiOn: 'Attiva l\'assistente', aiFilled: 'Compilato dall\'assistente: controlla e aggiungi.', aiPhoto: 'Foto o immagine', aiPhotoOk: 'Immagine allegata', aiPhotoBad: 'Immagine non leggibile', aiRemove: 'Togli',
+    aiEx: 'Esempi', aiExTxt: 'Scrivi o detta come parleresti. L\'assistente può aggiungere, spostare, modificare, eliminare e rispondere a domande sul calendario: ti mostra cosa farebbe e aspetta la tua conferma.',
+    aiExList: 'Sposta il dentista a venerdì alle 16|Cosa ho giovedì?|Trova due ore libere questa settimana|Cancella la riunione di domani|Palestra ogni martedì e giovedì alle 18 fino a giugno',
+    aiExOff: 'Con l\'assistente attivo puoi anche spostare, modificare, eliminare e fare domande.',
+    aiPlan: 'Ecco cosa farei', aiApply: 'Conferma', aiApplyN: 'Conferma ({n})', aiDiscard: 'Scarta', aiDone1: 'Fatto', aiDoneN: 'Fatto: {n} modifiche', aiSkipped: 'Azioni che non ho potuto preparare: {n}.',
+    aiAdd: 'Aggiungi', aiUpd: 'Modifica', aiDel: 'Elimina', aiOne: 'solo {d}', aiNext: 'da {d} in poi', aiAll: 'tutta la serie', aiNewCat: 'nuova categoria: {c}',
+    cmdPh: 'Chiedi o scrivi: "sposta il dentista a venerdì"', cmdL: 'Assistente',
+    sAi: 'Assistente', sAiShort: 'Aggiunge, sposta e risponde, con la tua chiave', aiState: 'Stato', aiActive: 'Attivo su questo dispositivo', aiInactive: 'Non attivo', 
+    aiIntro: 'L\'assistente capisce richieste scritte o dettate e le trasforma in modifiche al calendario, che confermi tu. Usa una tua chiave di Anthropic: paghi solo quello che consumi, direttamente a loro.',
+    aiGuide: 'Come attivarlo', aiS1: 'Apri la Claude Console', aiS1t: 'È un account separato da claude.ai, con una sua fatturazione: servono crediti caricati.', aiS2: 'Imposta un limite di spesa', aiS2t: 'Pagina Spend limits: sotto Workspace limits scegli il workspace e fissa un tetto mensile. Meglio un workspace dedicato, chiamato zenit.',
+    aiS3: 'Crea la chiave', aiS3t: 'Pagina API keys, Create key: scegli il workspace, dai un nome (zenit) e copia la chiave, che inizia con sk-ant-.', aiS4: 'Incolla la chiave qui sotto', aiS4t: 'Con Prova e salva zenit fa una richiesta minima per controllarla.',
+    aiOpen: 'Apri', aiKeyL: 'Chiave API', aiKeyPh: 'sk-ant-...', aiTest: 'Prova e salva', aiTesting: 'Provo...', aiSaved: 'Assistente attivo', aiKeyShape: 'Una chiave di Anthropic inizia con sk-ant-',
+    aiKeyRm: 'Rimuovi la chiave da questo dispositivo', aiKeyRmQ: 'Rimuovere la chiave?', aiKeyRmTxt: 'L\'assistente si spegne su questo dispositivo. La chiave resta valida nella Console finché non la revochi lì.', aiKeyGone: 'Chiave rimossa',
+    aiModelL: 'Modello', aiFast: 'Veloce', aiFastTxt: 'Haiku 5.5: risposte rapide, costo minimo', aiSmart: 'Accurato', aiSmartTxt: 'Sonnet 5.6: più attento sulle richieste complesse, costa di più',
+    aiUse: 'Consumo di questo mese', aiUseTxt: 'richieste: {n} - stima: {c} $', aiUseNote: 'Stima dai prezzi di listino; il conto vero è nella Console.',
+    aiPriv: 'Cosa viene inviato', aiPrivTxt: 'La richiesta, i nomi delle categorie e titoli, date e orari degli elementi da due settimane fa a sei mesi avanti. Mai note, indirizzi e link. I dati vanno da questo dispositivo ad Anthropic, senza passare da altri server.',
+    aiKeyWhere: 'La chiave resta su questo dispositivo, fuori dai backup. Chi usa il dispositivo sbloccato potrebbe leggerla: per questo conviene una chiave dedicata, con un tetto di spesa.',
+    vaultT: 'Altri dispositivi', vaultTxt: 'Chiudi la chiave con una parola d\'ordine: viaggia con la sincronizzazione Dropbox e sugli altri dispositivi basta la parola d\'ordine.', vaultPass: 'Parola d\'ordine', vaultPassPh: 'almeno 8 caratteri',
+    vaultSeal: 'Proteggi e sincronizza', vaultOn: 'Chiave protetta nella sincronizzazione', vaultOff: 'Togli dalla sincronizzazione', vaultShort: 'La parola d\'ordine deve avere almeno 8 caratteri', vaultDone: 'Chiave protetta: arriverà sugli altri dispositivi con la sincronizzazione',
+    vaultFound: 'C\'è una chiave protetta nella sincronizzazione', vaultFoundTxt: 'Inserisci la parola d\'ordine scelta sull\'altro dispositivo.', vaultOpen: 'Sblocca', vaultBad: 'Parola d\'ordine sbagliata', vaultNoSync: 'Serve Dropbox collegato: senza, la chiave protetta resta solo qui.', vaultNo: 'Questo browser non permette di proteggere la chiave.',
   },
   en: {
     today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', dayCycle: 'Tap again for 3 and 5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
     all: 'All', events: 'Events', reminders: 'Reminders', event: 'Event', reminder: 'Reminder',
     search: 'Search', settings: 'Settings', back: 'Back', close: 'Close', prev: 'Previous', next: 'Next',
-    writeOrDictate: 'Type or dictate', dictate: 'Dictate', listening: 'Listening...', category: 'Category', categories: 'Categories',
+    writeOrDictate: 'Type, dictate or paste', dictate: 'Dictate', listening: 'Listening...', category: 'Category', categories: 'Categories',
     unassigned: 'Unassigned', newItem: 'New', editItem: 'Edit', understood: 'Here is what I got',
     smartPh: 'e.g. meeting thursday 9-11 #work', title: 'Title', titlePh: 'What do you need to do?', dateL: 'Day', untilDay: 'Until',
     allDay: 'All day', start: 'Start', end: 'End', time: 'Time', alert: 'Alert', none: 'None', atTime: 'At time',
@@ -171,9 +191,29 @@ const STR = {
     copy: 'Copy', duplicate: 'Duplicate', pasted: 'Pasted', duplicated: 'Duplicated', undo: 'Undo', undone: 'Undone', itemMenu: 'Actions',
     delSeriesQ: 'Delete a repeating item?', delSeriesTxt: 'Occurrence of {d}: choose what to delete.', delOne: 'Only this one', delNext: 'This and the following', delAll: 'The whole series',
     zoom: 'Vertical zoom', zoomTxt: 'Hour height (also Ctrl + wheel over the calendar)', themeSwitch: 'Light or dark theme',
-    aiAsk: 'Interpret with AI', aiBusy: 'Interpreting...', aiNoText: 'Type or dictate the text first', fromAi: 'Source: AI',
-    aiNet: 'AI service unreachable: check the network and try again.', aiEmpty: 'The AI did not recognise any item in this text.', aiFail: 'The AI did not answer as expected',
-    aiCodeBad: 'AI code missing or not valid: check it in Settings, Data.', aiCodeL: 'AI code', aiCodeTxt: 'For "Interpret with AI" in New. It stays on this device only.', aiCodePh: 'code'
+    aiAsk: 'Ask the assistant', aiBusy: 'Thinking...', aiNoText: 'Type or dictate the request first', fromAi: 'Source: assistant',
+    aiNet: 'Assistant unreachable: check the network and try again.', aiEmpty: 'The assistant found nothing to do with this request. Try rewording it.', aiFail: 'The assistant did not answer as expected',
+    aiErrAuth: 'The key is not valid or was revoked: check it in Settings, Assistant.', aiErrPerm: 'This key is not allowed to use the model', aiErrRate: 'Too many requests: try again in a minute.', aiErrBusy: 'The service is busy: try again shortly.', aiErrRefusal: 'The assistant cannot help with this request.',
+    aiOn: 'Turn on the assistant', aiFilled: 'Filled in by the assistant: check and add.', aiPhoto: 'Photo or image', aiPhotoOk: 'Image attached', aiPhotoBad: 'Image not readable', aiRemove: 'Remove',
+    aiEx: 'Examples', aiExTxt: 'Type or dictate as you would speak. The assistant can add, move, edit, delete and answer questions about the calendar: it shows what it would do and waits for your confirmation.',
+    aiExList: 'Move the dentist to Friday at 4pm|What do I have on Thursday?|Find two free hours this week|Cancel tomorrow\'s meeting|Gym every Tuesday and Thursday at 6pm until June',
+    aiExOff: 'With the assistant on you can also move, edit, delete and ask questions.',
+    aiPlan: 'Here is what I would do', aiApply: 'Confirm', aiApplyN: 'Confirm ({n})', aiDiscard: 'Discard', aiDone1: 'Done', aiDoneN: 'Done: {n} changes', aiSkipped: 'Actions I could not prepare: {n}.',
+    aiAdd: 'Add', aiUpd: 'Edit', aiDel: 'Delete', aiOne: 'only {d}', aiNext: 'from {d} on', aiAll: 'whole series', aiNewCat: 'new category: {c}',
+    cmdPh: 'Ask or type: "move the dentist to Friday"', cmdL: 'Assistant',
+    sAi: 'Assistant', sAiShort: 'Adds, moves and answers, with your own key', aiState: 'Status', aiActive: 'On for this device', aiInactive: 'Off',
+    aiIntro: 'The assistant understands typed or dictated requests and turns them into calendar changes that you confirm. It uses your own Anthropic key: you pay only for what you use, directly to them.',
+    aiGuide: 'How to turn it on', aiS1: 'Open the Claude Console', aiS1t: 'It is a separate account from claude.ai, with its own billing: you need credits.', aiS2: 'Set a spend limit', aiS2t: 'Spend limits page: under Workspace limits pick the workspace and set a monthly cap. A dedicated workspace named zenit is best.',
+    aiS3: 'Create the key', aiS3t: 'API keys page, Create key: pick the workspace, name it (zenit) and copy the key, which starts with sk-ant-.', aiS4: 'Paste the key below', aiS4t: 'Test and save makes a tiny request to check it.',
+    aiOpen: 'Open', aiKeyL: 'API key', aiKeyPh: 'sk-ant-...', aiTest: 'Test and save', aiTesting: 'Testing...', aiSaved: 'Assistant on', aiKeyShape: 'An Anthropic key starts with sk-ant-',
+    aiKeyRm: 'Remove the key from this device', aiKeyRmQ: 'Remove the key?', aiKeyRmTxt: 'The assistant turns off on this device. The key stays valid in the Console until you revoke it there.', aiKeyGone: 'Key removed',
+    aiModelL: 'Model', aiFast: 'Fast', aiFastTxt: 'Haiku 5.5: quick answers, lowest cost', aiSmart: 'Accurate', aiSmartTxt: 'Sonnet 5.6: more careful on complex requests, costs more',
+    aiUse: 'Usage this month', aiUseTxt: 'requests: {n} - estimate: {c} $', aiUseNote: 'Estimate from list prices; the real bill is in the Console.',
+    aiPriv: 'What is sent', aiPrivTxt: 'The request, category names and the titles, dates and times of items from two weeks ago to six months ahead. Never notes, addresses or links. Data goes from this device to Anthropic, with no other server in between.',
+    aiKeyWhere: 'The key stays on this device, outside backups. Anyone using the unlocked device could read it: that is why a dedicated key with a spend cap is best.',
+    vaultT: 'Other devices', vaultTxt: 'Lock the key with a passphrase: it travels with Dropbox sync, and on other devices the passphrase is all you need.', vaultPass: 'Passphrase', vaultPassPh: 'at least 8 characters',
+    vaultSeal: 'Protect and sync', vaultOn: 'Key protected in sync', vaultOff: 'Remove from sync', vaultShort: 'The passphrase needs at least 8 characters', vaultDone: 'Key protected: it will reach your other devices with sync',
+    vaultFound: 'There is a protected key in sync', vaultFoundTxt: 'Enter the passphrase chosen on the other device.', vaultOpen: 'Unlock', vaultBad: 'Wrong passphrase', vaultNoSync: 'Dropbox must be linked: without it the protected key stays here only.', vaultNo: 'This browser cannot protect the key.',
   }
 };
 let LANG = 'it';

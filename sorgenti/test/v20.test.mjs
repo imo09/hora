@@ -3,12 +3,12 @@
 import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { VERSION, newItem, occurrences, toICS, parseICS, skipOcc, cutSeries, copyOcc, isOccurrence, initialView, anchorFor, aiPayload, AI_URL } from '../src/zenit.jsx';
+import { VERSION, newItem, occurrences, toICS, parseICS, skipOcc, cutSeries, copyOcc, isOccurrence, initialView, anchorFor } from '../src/zenit.jsx';
 
 let n = 0; const ok = (m) => { n++; console.log('  ok', m); };
 
 /* ---- logica ---- */
-assert.equal(VERSION, '2.0'); ok('versione 2.0');
+assert.ok(VERSION >= '2.0'); ok('versione dalla 2.0 in poi');
 const serie = newItem({ id: 'c', title: 'Corso', date: '2026-10-12', start: 540, end: 600, cat: 'l', repeat: { f: 'week', days: [0, 2], until: null }, folio: { by: 'hora', id: 'n1' }, icsUid: 'u1', doneDates: { '2026-10-14': true } });
 {
   const one = skipOcc(serie, '2026-10-14');
@@ -63,13 +63,6 @@ const serie = newItem({ id: 'c', title: 'Corso', date: '2026-10-12', start: 540,
   assert.equal(anchorFor(7, '2026-10-14', true), '2026-10-12'); assert.equal(anchorFor(3, '2026-10-14'), '2026-10-14');
   ok('vista iniziale: ultima usata, Settimana al primo accesso su schermo largo');
 }
-{
-  const cats = [{ id: 'p', name: 'Personale', parent: null, order: 1 }, { id: 'l', name: 'Lavoro', parent: null, order: 0 }, { id: 'v', name: 'Viaggio', parent: 'p', order: 0 }];
-  assert.deepEqual(aiPayload('dentista giovedì', cats, 'it', '2026-10-12'), { text: 'dentista giovedì', today: '2026-10-12', weekday: 'lunedì', categories: ['Lavoro', 'Personale', 'Personale › Viaggio'], lang: 'it' });
-  assert.equal(AI_URL, 'https://zenit.nautargo.workers.dev/interpreta');
-  ok("richiesta all'IA: testo, oggi, giorno della settimana, categorie, lingua");
-}
-
 /* ---- interfaccia ---- */
 const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
 const it = (p) => ({ endDate: null, end: null, cat: null, alert: null, repeat: { f: 'none', days: [], until: null }, address: '', link: '', notes: '', doneDates: {}, ...p });
@@ -95,7 +88,7 @@ const open = (width, extra) => new JSDOM(html, {
 });
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 
-const dom = open(1300, (w) => w.localStorage.setItem('zenit.ai', 'segreto'));
+const dom = open(1300);
 const w = dom.window, d = w.document;
 const $ = (s) => d.querySelector(s), $$ = (s) => [...d.querySelectorAll(s)];
 const click = (el) => { assert.ok(el, 'elemento mancante'); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
@@ -174,32 +167,12 @@ key('Delete'); await wait(); click($('.dlg .btn.danger')); await wait(100);
 click(byText('.hdr2 .ctl.lab', 'Nuovo')); await wait(300);
 assert.ok($('.smart-ta') && !key('v', true).defaultPrevented); await wait();
 assert.equal(store().items.length, 2); ok('con un foglio aperto le scorciatoie non agiscono');
-// Interpreta con IA: errore di rete, poi il blocco passa dalla conferma
-const good = reply;
-reply = () => { throw new TypeError('Failed to fetch'); };
-click($('.ai-go')); await wait();
-assert.ok($('.ai-err').textContent.includes('Scrivi o detta'), 'senza testo non parte');
+// dal campo "Scrivi, detta o incolla": l'interprete locale compila il modulo (l'assistente ha i suoi test nella 2.1)
 type($('.smart-ta'), 'dentista venerdì alle 15 e 30 per un\'ora'); await wait();
-click($('.ai-go')); await wait(100);
-assert.ok($('.ai-err').textContent.includes('non raggiungibile') && $('.smart-ta')); ok('IA: errore di rete con messaggio chiaro');
-reply = () => ({ ok: true, status: 200, json: async () => ({ block: '  ' }) });
-click($('.ai-go')); await wait(100);
-assert.ok($('.ai-err').textContent.includes('non ha riconosciuto')); ok('IA: risposta vuota');
-reply = () => ({ ok: false, status: 401, json: async () => ({ error: 'codice errato' }) });
-click($('.ai-go')); await wait(100);
-assert.ok($('.ai-err').textContent.includes('Codice')); ok('IA: codice rifiutato');
-reply = good;
-click($('.ai-go')); await wait(150);
-const call = calls[calls.length - 1], body = JSON.parse(call.opt.body);
-assert.equal(call.opt.method, 'POST'); assert.equal(call.opt.headers['X-Zenit-Code'], 'segreto');
-assert.deepEqual(body, { text: "dentista venerdì alle 15 e 30 per un'ora", today: '2026-10-14', weekday: 'mercoledì', categories: ['Lavoro'], lang: 'it' });
-assert.ok(byText('.screen .tag', 'Origine: IA') && byText('.imp', 'Dentista') && byText('.catchip', 'Salute (nuova)'));
-assert.equal(store().items.length, 2, 'niente salvato prima della conferma'); ok('IA: il blocco arriva nell\'elenco Da aggiungere, senza salvare');
-click(byText('.foot2 .btn.pri', 'Aggiungi 1')); await wait(150);
+click(byText('.sh-foot .btn.pri', 'Aggiungi')); await wait(150);
 s = store();
 const den = s.items.find((x) => x.title === 'Dentista');
-assert.deepEqual([den.date, den.start, den.end], ['2026-10-16', 930, 990]); assert.ok(s.cats.some((c) => c.name === 'Salute')); ok('IA: confermato, elemento e categoria aggiunti');
-assert.equal(s.settings.aiCode, undefined, 'il codice non sta tra i dati');
+assert.deepEqual([den.date, den.start, den.end], ['2026-10-16', 930, 990]); ok('Nuovo: testo libero compilato e aggiunto');
 // serie: elimina dal menu, solo questo, poi annulla
 rclick(evKey('c@2026-10-14'), 500, 440); await wait();
 click(byText('.ctx button', 'Elimina')); await wait();
