@@ -8,7 +8,7 @@ export const VERSION = '2.0';
 /* ============ Testi IT / EN ============ */
 const STR = {
   it: {
-    today: 'Oggi', day: 'Giorno', days3: '3 giorni', days5: '5 giorni', week: 'Settimana', month: 'Mese', gantt: 'Attività',
+    today: 'Oggi', day: 'Giorno', days3: '3 giorni', days5: '5 giorni', dayCycle: 'Tocca di nuovo per 3 e 5 giorni', week: 'Settimana', month: 'Mese', gantt: 'Attività',
     all: 'Tutto', events: 'Eventi', reminders: 'Promemoria', event: 'Evento', reminder: 'Promemoria',
     search: 'Cerca', settings: 'Impostazioni', back: 'Indietro', close: 'Chiudi', prev: 'Precedente', next: 'Successivo',
     writeOrDictate: 'Scrivi o detta', dictate: 'Detta', listening: 'Ti ascolto...', category: 'Categoria', categories: 'Categorie',
@@ -92,7 +92,7 @@ const STR = {
     aiCodeBad: 'Codice per l\'IA mancante o non valido: controllalo in Impostazioni, Dati.', aiCodeL: 'Codice per l\'IA', aiCodeTxt: 'Per "Interpreta con IA" nel Nuovo. Resta solo su questo dispositivo.', aiCodePh: 'codice'
   },
   en: {
-    today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
+    today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', dayCycle: 'Tap again for 3 and 5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
     all: 'All', events: 'Events', reminders: 'Reminders', event: 'Event', reminder: 'Reminder',
     search: 'Search', settings: 'Settings', back: 'Back', close: 'Close', prev: 'Previous', next: 'Next',
     writeOrDictate: 'Type or dictate', dictate: 'Dictate', listening: 'Listening...', category: 'Category', categories: 'Categories',
@@ -4547,7 +4547,7 @@ export function App() {
   const sun = useMemo(() => (sunCfg.on ? sunAvg(vis, sunCfg.lat, sunCfg.lon) : null), [vis, sunCfg.on, sunCfg.lat, sunCfg.lon]);
   const gScale = st.settings.ganttScale || 'week';
   const step = (dir) => {
-    if (view === 'grid') setAnchor((a) => addDays(a, dir * days));
+    if (view === 'grid') setAnchor((a) => addDays(a, dir * (days === 5 ? 7 : days))); /* 5 giorni: sempre da lunedì a venerdì */
     else if (view === 'month') setAnchor((a) => addMonths(a, dir));
     else setAnchor((a) => (gScale === 'week' ? addDays(a, dir * 28) : addMonths(a, dir * 3)));
   };
@@ -4726,8 +4726,11 @@ export function App() {
     return null;
   };
 
-  const dayTab = days === 3 ? t('days3') : days === 5 ? t('days5') : t('day');
-  const dayIcon = days === 3 ? 'day3' : days === 5 ? 'day5' : 'day1';
+  /* schermi larghi: 5 giorni ha il suo tasto; altrimenti il tasto Giorno, toccato di nuovo, passa a 3 e poi a 5 giorni */
+  const dayOn = view === 'grid' && (wide ? days < 5 : days < 7);
+  const dayTab = days === 3 ? t('days3') : days === 5 && !wide ? t('days5') : t('day');
+  const dayIcon = days === 3 ? 'day3' : days === 5 && !wide ? 'day5' : 'day1';
+  const dayTap = () => { const on = dayOn; setView('grid'); toDays(on && !wide ? (days === 1 ? 3 : days === 3 ? 5 : 1) : 1); };
   const todoStrip = view === 'grid' && days === 1 && !side;
   const todoProps = (d) => ({ date: d, list: (st.todos || {})[d] || [], onChange: (l) => setTodos(d, l), onMove: moveTodos });
   return (
@@ -4736,7 +4739,8 @@ export function App() {
         <div className={'hdr1' + (compact ? ' compact' : '')}>
           <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={38} tight /></button>
           <nav className="seg tabs" ref={navRef} aria-label={t('views')}>
-            <button className={view === 'grid' && days < 7 ? 'on' : ''} aria-label={view === 'grid' ? dayTab : t('day')} onClick={() => { setView('grid'); setDays(1); }}><UIcon n={view === 'grid' ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{view === 'grid' ? dayTab : t('day')}</span></button>
+            <button className={dayOn ? 'on' : ''} aria-label={dayOn ? dayTab : t('day')} title={wide ? undefined : t('dayCycle')} onClick={dayTap}><UIcon n={dayOn ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{dayOn ? dayTab : t('day')}</span></button>
+            {wide && <button className={view === 'grid' && days === 5 ? 'on' : ''} aria-label={t('days5')} onClick={() => { setView('grid'); toDays(5); }}><UIcon n="day5" size={18} sw={1.7} /><span>{t('days5')}</span></button>}
             <button className={view === 'grid' && days === 7 ? 'on' : ''} aria-label={t('week')} onClick={() => { setView('grid'); toDays(7); }}><UIcon n="week" size={18} sw={1.7} /><span>{t('week')}</span></button>
             <button className={view === 'month' ? 'on' : ''} aria-label={t('month')} onClick={() => setView('month')}><UIcon n="month" size={18} sw={1.7} /><span>{t('month')}</span></button>
           </nav>

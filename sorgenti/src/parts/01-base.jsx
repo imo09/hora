@@ -8,7 +8,7 @@ export const VERSION = '2.0';
 /* ============ Testi IT / EN ============ */
 const STR = {
   it: {
-    today: 'Oggi', day: 'Giorno', days3: '3 giorni', days5: '5 giorni', week: 'Settimana', month: 'Mese', gantt: 'Attività',
+    today: 'Oggi', day: 'Giorno', days3: '3 giorni', days5: '5 giorni', dayCycle: 'Tocca di nuovo per 3 e 5 giorni', week: 'Settimana', month: 'Mese', gantt: 'Attività',
     all: 'Tutto', events: 'Eventi', reminders: 'Promemoria', event: 'Evento', reminder: 'Promemoria',
     search: 'Cerca', settings: 'Impostazioni', back: 'Indietro', close: 'Chiudi', prev: 'Precedente', next: 'Successivo',
     writeOrDictate: 'Scrivi o detta', dictate: 'Detta', listening: 'Ti ascolto...', category: 'Categoria', categories: 'Categorie',
@@ -92,7 +92,7 @@ const STR = {
     aiCodeBad: 'Codice per l\'IA mancante o non valido: controllalo in Impostazioni, Dati.', aiCodeL: 'Codice per l\'IA', aiCodeTxt: 'Per "Interpreta con IA" nel Nuovo. Resta solo su questo dispositivo.', aiCodePh: 'codice'
   },
   en: {
-    today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
+    today: 'Today', day: 'Day', days3: '3 days', days5: '5 days', dayCycle: 'Tap again for 3 and 5 days', week: 'Week', month: 'Month', gantt: 'Timeline',
     all: 'All', events: 'Events', reminders: 'Reminders', event: 'Event', reminder: 'Reminder',
     search: 'Search', settings: 'Settings', back: 'Back', close: 'Close', prev: 'Previous', next: 'Next',
     writeOrDictate: 'Type or dictate', dictate: 'Dictate', listening: 'Listening...', category: 'Category', categories: 'Categories',
