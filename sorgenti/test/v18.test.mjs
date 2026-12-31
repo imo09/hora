@@ -36,7 +36,7 @@ let n = 0; const ok = (m) => { n++; console.log('  ok', m); };
 
 await wait(200);
 // marchio Settimana: sette colonne e il punto ottone
-assert.equal($$('.logo svg.zl-w .zl-r').length, 1);
+assert.ok($('.logo svg.zl-w .zl-sun')); assert.equal($$('.zl-r').length, 0);
 assert.ok($('.logo svg.zl-m')); ok('marchio zenit: sole e scritta');
 // campo del Nuovo centrato rispetto al microfono
 assert.ok(/\.smart\{display:flex;gap:10px;align-items:center/.test(html)); ok('campo del Nuovo centrato');

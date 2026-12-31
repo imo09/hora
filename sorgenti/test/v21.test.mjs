@@ -20,7 +20,7 @@ const base = () => ({ v: 1, cats, alarmGroups: [], todos: {}, settings: { lang: 
 ] });
 
 /* ---- logica ---- */
-assert.equal(VERSION, '2.1'); ok('versione 2.1');
+assert.equal(VERSION, '2.2'); ok('versione 2.2');
 {
   const st = base();
   assert.equal(itemLine(st.items[0], cats), '16/10/2026 15:30-17:30 | Dentista | evento | Personale | avviso 1 ora');
