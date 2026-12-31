@@ -679,7 +679,7 @@ export function App() {
     <div className={'app' + (side ? ' has-side' : '')}>
       <header className="hdr">
         <div className={'hdr1' + (compact ? ' compact' : '')}>
-          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={38} tight /></button>
+          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={28} /></button>
           <nav className="seg tabs" ref={navRef} aria-label={t('views')}>
             <button className={dayOn ? 'on' : ''} aria-label={dayOn ? dayTab : t('day')} title={wide ? undefined : t('dayCycle')} onClick={dayTap}><UIcon n={dayOn ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{dayOn ? dayTab : t('day')}</span></button>
             {wide && <button className={view === 'grid' && days === 5 ? 'on' : ''} aria-label={t('days5')} onClick={() => { setView('grid'); toDays(5); }}><UIcon n="day5" size={18} sw={1.7} /><span>{t('days5')}</span></button>}

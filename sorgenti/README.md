@@ -1,6 +1,12 @@
-# zenit 2.1
+# zenit 2.2
 
 Calendario calmo e locale di nautargo (prima "hora", e prima ancora "marea"). File sorgente unico: `src/zenit.jsx` (React, generato da `src/parts/`), stile in `src/style.css`.
+
+## Novità della 2.2
+
+1. Nuovo marchio "Zeta e sole": la z con il sole nel punto più alto; nella scritta la stessa z, sottile, e lo stesso sole sulla i. Icona a colore pieno (di riserva quella su fondo scuro). File in `marchio/zenit/`.
+2. Splash nuovo, di 2,6 secondi: il sole passa dalla z alla i e disegna la scritta. Resta fino al tocco e si spegne dalle Impostazioni, come prima.
+3. Informazioni: icona e scritta affiancate.
 
 ## Novità della 2.1
 

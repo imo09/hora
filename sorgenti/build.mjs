@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const P = (...a) => path.join(root, ...a);
-const VERSION = '2.1';
+const VERSION = '2.2';
 
 // 1. file sorgente unico
 if (fs.existsSync(P('src/parts'))) {
@@ -40,18 +40,19 @@ const fonts = [
 ].join('');
 const css = fs.readFileSync(P('src/style.css'), 'utf8');
 
-// 4. marchio e icone: il sole con i cerchi (marchio/zenit); sotto i 32 px un cerchio solo
-const SUN = '#F2A541', PAPER = '#FCFBF9', NIGHT = '#181B21';
-const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24.64 -24.64 49.28 49.28"><style>rect{fill:${PAPER}}@media (prefers-color-scheme:dark){rect{fill:${NIGHT}}}</style><rect x="-24.64" y="-24.64" width="49.28" height="49.28" rx="11.8"/><circle r="19" fill="none" stroke="${SUN}" stroke-width="2" opacity=".4"/><circle r="9" fill="${SUN}"/></svg>`;
-/* riquadro pieno (iOS e Android ritagliano da soli); half = metà lato in unità del logo */
-const tile = (half) => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${-half} ${-half} ${half * 2} ${half * 2}"><rect x="${-half}" y="${-half}" width="${half * 2}" height="${half * 2}" fill="${PAPER}"/><circle r="15.2" fill="none" stroke="${SUN}" stroke-width="1.6" opacity=".4"/><circle r="24.2" fill="none" stroke="${SUN}" stroke-width="1.6" opacity=".18"/><circle r="7.2" fill="${SUN}"/></svg>`;
+// 4. marchio e icone: la z con il sole nel punto più alto, segno scuro su fondo color sole (marchio/zenit)
+const SUN = '#F2A541', INK = '#232936';
+const SEGNO = '<path d="M29 41H71V50.5L42.5 75H71V84.5H29V75L57.5 50.5H29Z"/><circle cx="50" cy="24.5" r="10"/>';
+const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 7.5 84 84"><rect x="8" y="7.5" width="84" height="84" rx="20" fill="${SUN}"/><g fill="${INK}">${SEGNO}</g></svg>`;
+/* riquadro pieno (iOS e Android ritagliano da soli); m = margine in più attorno al segno */
+const tile = (m) => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${-m} ${-m} ${100 + m * 2} ${100 + m * 2}"><rect x="${-m}" y="${-m}" width="${100 + m * 2}" height="${100 + m * 2}" fill="${SUN}"/><g fill="${INK}">${SEGNO}</g></svg>`;
 const dist = P('dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 fs.writeFileSync(P('dist/favicon.svg'), favicon);
 fs.writeFileSync(P('dist/assistente.js'), aiRes.outputFiles[0].text);
-fs.writeFileSync(P('build/icon-any.svg'), tile(43.68));
-fs.writeFileSync(P('build/icon-maskable.svg'), tile(52));
+fs.writeFileSync(P('build/icon-any.svg'), tile(0));
+fs.writeFileSync(P('build/icon-maskable.svg'), tile(7));
 const png = (svg, out, size) => execFileSync('python3', ['-c', `import cairosvg,sys;cairosvg.svg2png(url=sys.argv[1],write_to=sys.argv[2],output_width=int(sys.argv[3]),output_height=int(sys.argv[3]))`, svg, out, String(size)]);
 png(P('build/icon-any.svg'), P('dist/icon-192.png'), 192);
 png(P('build/icon-any.svg'), P('dist/icon-512.png'), 512);

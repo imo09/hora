@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-export const VERSION = '2.1';
+export const VERSION = '2.2';
 
 /* ============ Testi IT / EN ============ */
 const STR = {
@@ -413,33 +413,54 @@ export function UIcon({ n, size = 20, sw = 1.9, color = 'currentColor' }) {
   return <svg {...common}><path d={UI[n]} /></svg>;
 }
 
-/* Marchio zenit: scritta in tracciati (Outfit 300, t ridisegnata); il punto della i è il sole, con due cerchi */
+/* Marchio zenit: la z con il sole nel punto più alto. Nella scritta la z ha la stessa costruzione, con lo spessore
+   delle altre lettere (Outfit 300, t ridisegnata), e il punto della i è lo stesso sole, alla stessa altezza */
 export const SUN = '#F2A541';
-const ZL = 'M3 -3.9 32.6 -43.2H41L11.3 -3.9ZM3 0V-3.9L9.1 -6.4H40.4V0ZM4.7 -40.7V-47H41V-43.2L34.4 -40.7Z M74 1Q66.9 1 61.3 -2.2Q55.7 -5.4 52.5 -11Q49.2 -16.6 49.2 -23.6Q49.2 -30.5 52.4 -36Q55.6 -41.6 61.1 -44.8Q66.6 -48 73.4 -48Q79.8 -48 84.8 -45.1Q89.7 -42.2 92.5 -37Q95.4 -31.9 95.4 -25.2Q95.4 -24.4 95.2 -23.4Q95.2 -22.3 94.9 -20.9H54.2V-26.9H91.1L88.6 -24.7Q88.7 -29.9 86.8 -33.6Q85 -37.4 81.5 -39.4Q78.1 -41.5 73.2 -41.5Q68.1 -41.5 64.3 -39.3Q60.5 -37.1 58.3 -33.1Q56.2 -29.2 56.2 -23.8Q56.2 -18.4 58.4 -14.2Q60.7 -10.2 64.7 -7.9Q68.8 -5.6 74.1 -5.6Q78.3 -5.6 82 -7.2Q85.6 -8.7 88.1 -11.8L92.6 -7.2Q89.3 -3.2 84.4 -1.1Q79.6 1 74 1Z M142.3 0V-27.6Q142.3 -33.8 138.6 -37.6Q134.9 -41.5 129 -41.5Q124.9 -41.5 121.8 -39.7Q118.7 -37.9 116.9 -34.8Q115.1 -31.7 115.1 -27.7L111.9 -29.5Q111.9 -34.8 114.4 -39Q116.8 -43.2 121.1 -45.6Q125.4 -48 130.9 -48Q136.3 -48 140.5 -45.4Q144.7 -42.8 147 -38.4Q149.3 -34 149.3 -28.8V0ZM108 0V-47H115.1V0Z M164.5 0V-47H171.6V0Z';
-const ZL_BOX = { full: '-30 -119.5 272.6 137.5', tight: '-2 -101 216 104.5' };
-/* Mark: solo il sole. Sotto i 32 px un cerchio solo, più marcato */
+const ZL = {
+  z: 'M-4.38 -47H41V-40.4L5.36 -6.6H41V0H-4.38V-6.6L31.26 -40.4H-4.38Z',
+  zb: 'M-4.38 -47H41V-36.74L10.21 -10.26H41V0H-4.38V-10.26L26.41 -36.74H-4.38Z',
+  e: 'M74 1Q66.9 1 61.3 -2.2Q55.7 -5.4 52.5 -11Q49.2 -16.6 49.2 -23.6Q49.2 -30.5 52.4 -36Q55.6 -41.6 61.1 -44.8Q66.6 -48 73.4 -48Q79.8 -48 84.8 -45.1Q89.7 -42.2 92.5 -37Q95.4 -31.9 95.4 -25.2Q95.4 -24.4 95.2 -23.4Q95.2 -22.3 94.9 -20.9H54.2V-26.9H91.1L88.6 -24.7Q88.7 -29.9 86.8 -33.6Q85 -37.4 81.5 -39.4Q78.1 -41.5 73.2 -41.5Q68.1 -41.5 64.3 -39.3Q60.5 -37.1 58.3 -33.1Q56.2 -29.2 56.2 -23.8Q56.2 -18.4 58.4 -14.2Q60.7 -10.2 64.7 -7.9Q68.8 -5.6 74.1 -5.6Q78.3 -5.6 82 -7.2Q85.6 -8.7 88.1 -11.8L92.6 -7.2Q89.3 -3.2 84.4 -1.1Q79.6 1 74 1Z',
+  n: 'M142.3 0V-27.6Q142.3 -33.8 138.6 -37.6Q134.9 -41.5 129 -41.5Q124.9 -41.5 121.8 -39.7Q118.7 -37.9 116.9 -34.8Q115.1 -31.7 115.1 -27.7L111.9 -29.5Q111.9 -34.8 114.4 -39Q116.8 -43.2 121.1 -45.6Q125.4 -48 130.9 -48Q136.3 -48 140.5 -45.4Q144.7 -42.8 147 -38.4Q149.3 -34 149.3 -28.8V0ZM108 0V-47H115.1V0Z',
+  i: 'M164.5 0V-47H171.6V0Z'
+};
+const ZL_SUN = { cx: 168.05, cy: -64.83, r: 10.8 };
+/* Mark: il segno, senza riquadro (barra in alto sugli schermi stretti) */
 export function Mark({ size = 26, className }) {
-  const small = size < 32;
   return (
-    <svg width={size} height={size} viewBox={small ? '-24.64 -24.64 49.28 49.28' : '-30 -30 60 60'} aria-hidden="true" className={'zl zl-m' + (className ? ' ' + className : '')}>
-      {small ? <circle r="19" fill="none" stroke={SUN} strokeWidth="2" opacity=".4" />
-        : <g fill="none" stroke={SUN} strokeWidth="1.6"><circle r="15.2" opacity=".4" /><circle r="24.2" opacity=".18" /></g>}
-      <circle r={small ? 9 : 7.2} fill={SUN} />
+    <svg width={size} height={size} viewBox="10 9.5 80 80" aria-hidden="true" className={'zl zl-m' + (className ? ' ' + className : '')}>
+      <path d="M29 41H71V50.5L42.5 75H71V84.5H29V75L57.5 50.5H29Z" fill="currentColor" />
+      <circle className="zl-sun" cx="50" cy="24.5" r="10" fill={SUN} />
     </svg>
   );
 }
-/* Logo: h = altezza in px. tight = un solo cerchio e margini stretti (barra in alto); arc = l'arco dello splash */
-export function Logo({ h = 36, tight = false, arc = false, className }) {
-  const vb = tight ? ZL_BOX.tight : ZL_BOX.full, [, , bw, bh] = vb.split(' ').map(Number);
+/* Icona a colore pieno, come sulla schermata Home */
+export function Tile({ size = 64 }) {
   return (
-    <svg height={h} width={Math.round((h * bw / bh) * 10) / 10} viewBox={vb} role="img" aria-label="zenit" className={'zl zl-w' + (className ? ' ' + className : '')}>
-      {arc && <path className="zl-arc" d="M-20 -32.9A187.9 49.4 0 0 1 226.6 -79.8" fill="none" strokeWidth="2" strokeLinecap="round" />}
-      <path d={ZL} fill="currentColor" />
-      <path d="M183.1 -47H209.1V-40.6H183.1Z" fill="currentColor" />
-      <path d="M190.6 -47V-12.5A9 9 0 0 0 199.6 -3.5H210.6" fill="none" stroke="currentColor" strokeWidth="7" />
-      <circle className="zl-r zl-r1" cx="167.9" cy="-82.3" r="15.2" fill="none" stroke={SUN} strokeWidth={tight ? 2.2 : 1.6} opacity=".4" />
-      {!tight && <circle className="zl-r zl-r2" cx="167.9" cy="-82.3" r="24.2" fill="none" stroke={SUN} strokeWidth="1.6" opacity=".18" />}
-      <circle className="zl-sun" cx="167.9" cy="-82.3" r="7.2" fill={SUN} />
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className="zl">
+      <rect width="100" height="100" rx="24" fill={SUN} />
+      <path d="M29 41H71V50.5L42.5 75H71V84.5H29V75L57.5 50.5H29Z" fill="#232936" /><circle cx="50" cy="24.5" r="10" fill="#232936" />
+    </svg>
+  );
+}
+/* Logo: h = altezza in px. splash = animazione: dal segno alla scritta, il sole passa dalla z alla i */
+export function Logo({ h = 36, splash = false, className }) {
+  const still = !splash || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return (
+    <svg height={h} width={Math.round(h * 2.8054 * 10) / 10} viewBox="-4.38 -75.63 214.98 76.63" role="img" aria-label="zenit" className={'zl zl-w' + (still ? '' : ' zl-go') + (className ? ' ' + className : '')}>
+      <g>
+        {!still && <path className="zl-arc" d="M18.31 -64.83A74.87 42 0 0 1 168.05 -64.83" pathLength="1" fill="none" strokeWidth="1.6" strokeLinecap="round" />}
+        <path d={still ? ZL.z : ZL.zb} fill="currentColor">
+          {!still && <animate attributeName="d" dur="2.6s" fill="freeze" calcMode="spline" values={[ZL.zb, ZL.zb, ZL.z, ZL.z].join(';')} keyTimes="0;0.27;0.58;1" keySplines="0 0 1 1;.45 0 .2 1;0 0 1 1" />}
+        </path>
+        <path className="zl-l" d={ZL.e} fill="currentColor" />
+        <path className="zl-l" d={ZL.n} fill="currentColor" />
+        <path className="zl-l" d={ZL.i} fill="currentColor" />
+        <g className="zl-l">
+          <path d="M183.1 -47H209.1V-40.6H183.1Z" fill="currentColor" />
+          <path d="M190.6 -47V-12.5A9 9 0 0 0 199.6 -3.5H210.6" fill="none" stroke="currentColor" strokeWidth="7" />
+        </g>
+        <circle className="zl-sun" {...ZL_SUN} fill={SUN} />
+      </g>
     </svg>
   );
 }
@@ -1849,7 +1870,7 @@ function Splash({ onDone }) {
   return (
     <div className={'splash' + (out ? ' out' : '')} onClick={go}>
       <div className="sp-mid">
-        <Logo className="sp-logo" h={182} arc />
+        <Logo className="sp-logo" h={107} splash />
       </div>
       <div className="sp-foot">
         <span className="sp-tap"><UIcon n="tap" size={16} />{t('tapToEnter')}</span>
@@ -4028,7 +4049,7 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onAssistant, onSetting
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>
       <div className="about">
-        <Logo h={64} />
+        <div className="about-logo"><Tile size={56} /><Logo h={46} /></div>
         <div>{t('version', { v: VERSION })}</div>
         <small>{t('splashSub')}</small>
         <small>{t('localTxt')}</small>
@@ -5271,7 +5292,7 @@ export function App() {
     <div className={'app' + (side ? ' has-side' : '')}>
       <header className="hdr">
         <div className={'hdr1' + (compact ? ' compact' : '')}>
-          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={38} tight /></button>
+          <button className="logo" aria-label={t('settings')} title={t('settings')} onClick={() => push({ kind: 'settings' })}><Mark size={30} /><Logo h={28} /></button>
           <nav className="seg tabs" ref={navRef} aria-label={t('views')}>
             <button className={dayOn ? 'on' : ''} aria-label={dayOn ? dayTab : t('day')} title={wide ? undefined : t('dayCycle')} onClick={dayTap}><UIcon n={dayOn ? dayIcon : 'day1'} size={18} sw={1.7} /><span>{dayOn ? dayTab : t('day')}</span></button>
             {wide && <button className={view === 'grid' && days === 5 ? 'on' : ''} aria-label={t('days5')} onClick={() => { setView('grid'); toDays(5); }}><UIcon n="day5" size={18} sw={1.7} /><span>{t('days5')}</span></button>}

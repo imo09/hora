@@ -415,7 +415,7 @@ function SettingsScreen({ st, sync, onBack, onCats, onAi, onAssistant, onSetting
         <input ref={iRef} type="file" accept=".ics,.zip,text/calendar,application/zip" hidden onChange={(e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) onImportCal(fl); }} />
       </SGroup>
       <div className="about">
-        <Logo h={64} />
+        <div className="about-logo"><Tile size={56} /><Logo h={46} /></div>
         <div>{t('version', { v: VERSION })}</div>
         <small>{t('splashSub')}</small>
         <small>{t('localTxt')}</small>
